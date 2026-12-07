@@ -1,0 +1,116 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Build-only version (for example 0.1.4)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/windows.yml
+
+  package:
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release version
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'push') {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE) { throw 'Release tags must point to a commit on main.' }
+          } else {
+            $version = $env:REQUESTED_VERSION
+          }
+          if ($version -notmatch '^(0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})$' -or
+              ($version.Split('.') | Where-Object { [int]$_ -gt 65535 })) {
+            throw 'Use MAJOR.MINOR.PATCH with each field between 0 and 65535.'
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install verified Inno Setup compiler
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
+          $expected = 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c'
+          if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Inno Setup download did not match its release checksum.'
+          }
+          $dir = Join-Path $env:RUNNER_TEMP 'inno-compiler'
+          $install = Start-Process -FilePath $setup -ArgumentList @('/PORTABLE=1', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', ('/DIR="{0}"' -f $dir)) -WindowStyle Hidden -PassThru -Wait
+          $compiler = Join-Path $dir 'ISCC.exe'
+          if ($install.ExitCode -ne 0 -or !(Test-Path -LiteralPath $compiler -PathType Leaf)) {
+            throw "Inno Setup installation failed ($($install.ExitCode))."
+          }
+          "INCO_COMPILER=$compiler" >> $env:GITHUB_ENV
+      - name: Build unsigned installer and checksum
+        env:
+          INCO_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          .\Build-Installer.ps1 -Version $env:INCO_VERSION -Unsigned -CompilerPath $env:INCO_COMPILER -OutputPath release-assets
+          $filename = "IncoConnector-$env:INCO_VERSION-win-x64-setup-unsigned.exe"
+          $hash = (Get-FileHash -LiteralPath (Join-Path 'release-assets' $filename) -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksumPath = Join-Path (Get-Location).Path 'release-assets/SHA256SUMS.txt'
+          [IO.File]::WriteAllText($checksumPath, "$hash  $filename" + [char]10, [Text.Encoding]::ASCII)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release-assets
+      - name: Verify and publish the unsigned preview
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INCO_VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$INCO_VERSION"
+          sha256sum --check --strict SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" \
+            "IncoConnector-$INCO_VERSION-win-x64-setup-unsigned.exe" SHA256SUMS.txt \
+            --verify-tag --prerelease --latest=false --title "Inco Connector $INCO_VERSION" \
+            --generate-notes \
+            --notes 'Unsigned Windows x64 preview. Windows may show a SmartScreen warning or block installation under managed policies. Compare the installer SHA-256 with SHA256SUMS.txt before installing.'

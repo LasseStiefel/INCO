@@ -42,6 +42,21 @@ tar.exe -a -cf publish/IncoConnector-0.1.3-win-x64-portable.zip -C publish/porta
 
 Attach the setup EXE and its SHA-256 checksum to the release for the source tag. Label unsigned builds clearly. If you also publish a portable ZIP, include its checksum and the matching license notices. See the [Windows download instructions](../README.md#get-started).
 
+## Publish an unsigned preview with GitHub Actions
+
+Run these commands in the INCO release repository after the reviewed source is on `main`. Choose a new version for each release.
+
+```powershell
+git switch main
+git pull --ff-only
+git tag -a v0.1.4 -m "Inco Connector 0.1.4"
+git push origin refs/tags/v0.1.4
+```
+
+The **Windows release** workflow runs the Windows checks, builds the unsigned installer from the tagged commit, and publishes a GitHub pre-release with the installer and `SHA256SUMS.txt`. A release tag must point to a commit on `main`.
+
+To try the build without publishing, choose **Actions → Windows release → Run workflow**, enter a version, and download the installer from the run's artifacts.
+
 ## Prepare a workspace
 
 Keep project folders outside the application publish folder. Back up the .inco file and its project files. Recreate .venv from the requirements embedded in the project. Local variables live in application data, and external databases, models, and programs are managed separately.
