@@ -1,0 +1,502 @@
+.workflow-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app .workflow-topbar {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+}
+
+.workflow-topbar .topbar-title {
+  max-width: min(32vw, 24rem);
+}
+
+.workflow-topbar .topbar-status,
+.workflow-topbar > .button-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 0.25rem;
+}
+
+.workflow-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workflow-topbar .topbar-status > *,
+.workflow-topbar > .button-row > * {
+  flex-shrink: 0;
+}
+
+.workflow-status-legend,
+.workflow-status-legend span {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.workflow-status-legend {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline: 0;
+  z-index: 4;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  min-height: 2.75rem;
+  margin-inline: auto;
+  padding: 0.375rem 0.75rem;
+  gap: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--muted-foreground);
+  pointer-events: none;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.workflow-status-legend .status-dot {
+  animation: none;
+}
+
+.workflow-status-legend .status-dot.queued {
+  background: var(--muted-foreground);
+}
+
+@container workflow-canvas (width < 32rem) {
+  .canvas:has(.canvas-component-toggle) .workflow-status-legend {
+    inset-block-start: 4rem;
+  }
+}
+
+.editor {
+  --canvas-warning: var(--warning);
+  position: relative;
+}
+
+.editor .palette {
+  background: var(--sidebar);
+  border-color: var(--sidebar-border);
+  color: var(--sidebar-foreground);
+}
+
+.editor .palette .panel-heading {
+  height: 3rem;
+  padding-inline: 0.5rem;
+  border-color: var(--sidebar-border);
+  background: transparent;
+}
+
+.editor .palette-toggle {
+  justify-content: flex-start;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.editor .palette-content {
+  padding: 0.75rem;
+}
+
+.editor .palette-search {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--input) 20%, transparent);
+}
+
+.editor .palette-search:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent);
+}
+
+.editor .palette-search > svg {
+  flex: none;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.editor .palette-search > input {
+  min-width: 0;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.editor .section-label {
+  align-items: center;
+  margin: 1rem 0.375rem 0.375rem;
+  color: var(--muted-foreground);
+  letter-spacing: normal;
+}
+
+.editor .palette-item {
+  height: auto;
+  min-height: 3rem;
+  gap: 0.5rem;
+  margin-block-end: 0.125rem;
+  padding: 0.375rem;
+  white-space: normal;
+}
+
+.editor .palette-item small {
+  margin-top: 0.125rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 1.375;
+}
+
+.editor .palette-item > svg {
+  align-self: center;
+  color: var(--muted-foreground);
+}
+
+.editor .type-mark:not(button) {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.editor .type-mark.start-trigger {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.editor .type-mark.start-trigger:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--primary) 85%, var(--card));
+  color: var(--primary-foreground);
+}
+
+.editor .type-mark.start-trigger.stop-recurring {
+  background: color-mix(in oklab, var(--destructive) 12%, var(--card));
+  color: var(--destructive);
+}
+
+.editor .type-mark.start-trigger.stop-recurring:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--destructive) 20%, var(--card));
+  color: var(--destructive);
+}
+
+.editor .palette-resizer:hover,
+.editor .palette-resizer:focus-visible,
+.editor .inspector-resizer:focus-visible {
+  background: color-mix(in oklab, var(--ring) 24%, transparent);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.editor .canvas {
+  container: workflow-canvas / inline-size;
+  --canvas-background: color-mix(in oklab, var(--background) 95%, var(--foreground));
+  --grid: color-mix(in oklab, var(--canvas-background) 73%, var(--foreground));
+  background: var(--canvas-background);
+}
+
+.app.dark .editor .canvas {
+  --canvas-background: var(--background);
+  --grid: color-mix(in srgb, var(--canvas-background) 78%, var(--muted-foreground));
+  background: var(--canvas-background);
+}
+
+.app.dark .editor .component-card {
+  box-shadow: none;
+}
+
+.app.dark .editor .component-card:not(.selected, .live-running, .live-completed, .live-failed, .live-waiting, .live-cancelled, .gate-closed) {
+  border-color: color-mix(in srgb, var(--input) 75%, var(--border));
+}
+
+.app.dark .canvas-component-toggle {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+.app.dark .canvas-component-toggle:hover:not(:disabled) {
+  background: var(--emphasis-hover);
+  border-color: var(--primary);
+}
+
+.editor .canvas-component-toggle {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 5;
+  min-height: 2.75rem;
+  background-color: var(--card);
+}
+
+.editor .react-flow {
+  --xy-edge-label-background-color: var(--card);
+  --xy-edge-label-color: var(--foreground);
+  --xy-attribution-background-color: var(--background);
+}
+
+.editor .canvas-footer {
+  bottom: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+}
+
+.editor .canvas-gesture-hint {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+}
+
+.canvas-edge-controls {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  inset-block-end: 3.25rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+}
+
+.editor .canvas-footer {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.canvas-edge-controls .edge-condition-editor {
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--popover);
+  box-shadow: var(--shadow-sm);
+}
+
+.canvas-edge-controls .edge-condition-editor span {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+}
+
+.canvas-edge-controls .edge-condition-editor :is(select, input) {
+  max-width: 11rem;
+  font-size: 0.75rem;
+}
+
+.editor .react-flow__minimap {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+@container workflow-canvas (max-width: 26rem) {
+  .editor .react-flow__minimap { display: none; }
+}
+
+.editor .component-card {
+  position: relative;
+  overflow: visible;
+  gap: 0;
+  padding-block: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-sm);
+}
+
+.editor .branch-card {
+  padding-inline-end: 2.75rem;
+}
+
+.editor .branch-port-label {
+  position: absolute;
+  right: 0.65rem;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  pointer-events: none;
+}
+
+.editor .node-retry {
+  width: 100%;
+  min-height: 2rem;
+  margin-top: 0.375rem;
+  border-color: transparent;
+  background-color: var(--success-text);
+  color: var(--card);
+}
+
+.editor .node-retry:hover:not(:disabled) {
+  background-color: color-mix(in oklch, var(--success-text) 75%, var(--success));
+}
+
+.editor .component-card.selected {
+  border-color: var(--ring);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.editor .component-card.live-running { border-color: var(--running); }
+.editor .component-card.live-completed { border-color: var(--success); }
+.editor .component-card.live-failed { border-color: var(--destructive); }
+.editor .component-card:is(.live-waiting, .live-cancelled, .gate-closed) { border-color: var(--canvas-warning); }
+
+.editor .component-top,
+.editor .component-body,
+.editor .component-bottom {
+  padding: 0.75rem;
+  border-color: var(--border);
+}
+
+.editor .component-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem 5.5rem;
+  min-height: 3rem;
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.editor .component-title strong {
+  font-size: 0.875rem;
+}
+
+.editor .component-title small,
+.editor .live-timer {
+  color: var(--muted-foreground);
+}
+
+.editor .live-timer {
+  margin-inline-start: auto;
+}
+
+.editor .node-status-badge {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.editor .node-status-badge .live-status,
+.editor .live-timer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor .node-data-slot {
+  display: flex;
+  min-height: 1.5rem;
+  justify-content: flex-end;
+}
+
+.editor .action-chip {
+  min-width: 0;
+  font-size: 0.6875rem;
+}
+
+.editor .action-dot.enabled,
+.editor .status-dot.running {
+  background: var(--running);
+}
+
+.editor .status-dot.completed { background: var(--success); }
+.editor .status-dot.failed { background: var(--destructive); }
+.editor .status-dot:is(.waiting, .cancelled),
+.editor .gate-closed .component-bottom .status-dot { background: var(--canvas-warning); }
+.editor .status-dot:is(.idle, .queued, .skipped) { background: var(--muted-foreground); }
+
+.editor .react-flow__edge.flow-edge-selected .react-flow__edge-path {
+  stroke: var(--primary) !important;
+  filter: none;
+}
+
+.editor .react-flow__edge.flow-edge-selected .react-flow__edge-textbg {
+  fill: var(--card);
+}
+
+.editor .react-flow__selection {
+  fill: color-mix(in oklab, var(--primary) 10%, transparent);
+  stroke: var(--ring);
+}
+
+.editor .react-flow__handle::after {
+  border-color: var(--muted-foreground);
+  background: var(--card);
+}
+
+.editor .empty-canvas {
+  width: min(22rem, calc(100% - 2rem));
+  padding: 1rem;
+  text-align: center;
+}
+
+.editor .empty-icon {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.editor .empty-canvas h2 {
+  font-family: var(--font-heading, var(--font-sans));
+  font-size: 1.25rem;
+}
+
+@media (max-width: 950px) {
+  .editor .canvas-gesture-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .canvas-edge-controls .edge-condition-editor {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .editor .palette {
+    position: absolute;
+    z-index: 9;
+    inset-block: 0;
+    max-width: min(14rem, 75%);
+    box-shadow: var(--shadow-md);
+  }
+
+  .editor .palette-resizer,
+  .editor .inspector-resizer,
+  .editor .react-flow__minimap,
+  .editor .canvas-label {
+    display: none;
+  }
+
+  .editor .inspector {
+    top: 0;
+    bottom: 0;
+  }
+
+  .editor .canvas-footer {
+    left: 3.25rem;
+  }
+}
+
+.editor.compact-run .react-flow__minimap { display: none; }

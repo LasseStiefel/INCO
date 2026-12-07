@@ -1,0 +1,52 @@
+# ◇ User Guide
+
+> **Purpose:** Build and run workflows, then understand what happened when they finish.
+
+## 1. Open the application
+
+From the repository root, run `.\Start.ps1` in PowerShell. The script builds the frontend and starts the Windows desktop host. Keep the terminal open while using the app.
+
+Browser mode is available with `.\Start.ps1 -Browser`. Open the session URL printed in the terminal. The browser is still talking to a local API; see [Configuration and Security](CONFIGURATION_AND_SECURITY.md#local-api-boundary).
+
+## 2. Create a workflow
+
+1. Open **Workflow** and add **Start** from the component library.
+2. Add a source node, such as **Excel workbook**, and connect it to **Start**.
+3. Select the source and configure its fields in the inspector. Several instances of one component type can have different settings.
+4. Add transformation, validation, or output nodes as needed. Configure each node's enabled action.
+5. Select **Validate** and resolve reported graph or configuration issues.
+6. Select **Save**, then **Start flow**. Follow node status and messages in **Run output**.
+
+Connections specify execution dependencies and carry records in memory. A branch receives an isolated copy. Components receive data from directly connected nodes. A join keeps arriving inputs separate; use **Data Fiddler** to select, merge, or reshape branch records before connecting a single-input component. See [Component Catalog](CONNECTORS.md) for node behavior.
+
+## 3. Test and inspect
+
+**Test node** executes a node without upstream data. This works for standalone sources; to test a node that consumes records, run its connected flow. The **Debug** node can print or pause a branch. **Run output** shows progress and errors; the **Logs** page includes application and run messages.
+
+For schema checks, place **Data Checker** after the node whose records you want to validate. It passes successful data through unchanged and reports a configured error plus record/schema details on mismatch. See [Data Checker](DATA_CHECKER.md).
+
+## 4. Save records deliberately
+
+Records moving between nodes are not automatically saved. Add **Save Data** to write records as a JSON artifact in the project folder. **Read Data** can inject a saved records file into a later workflow.
+
+The **Data** page lists and edits records files. **Settings → Project** contains the Python environment and requirements. **Settings → Application** contains local variables and desktop preferences. **Logs** reviews application/run messages.
+
+## 5. Navigate the editor
+
+The editor supports Ctrl+S to save, Ctrl+D to duplicate, Ctrl+Z to undo, Ctrl+Shift+Z to redo, and Delete to remove a selected node. Use Fit, zoom, and the minimap to navigate larger graphs.
+
+## Common questions
+
+**Why does a node test have no input?** Node tests have no upstream run data. Start a connected flow to test consumers.
+
+**Why is my result missing from the Data page?** Flow data is transient until a **Save Data** action writes a file.
+
+**Why does a branch not run?** A closed **Gate** skips downstream nodes; also check the selected Start node, connections, conditions, and run output.
+
+**Why does Python fail to start?** Open **Settings → Project → Python environment** to create the project `.venv` and sync requirements. See [Development](DEVELOPMENT.md#python-environment).
+
+
+## Related guides
+
+- [Component Catalog](CONNECTORS.md) · [Workspaces and Data](WORKSPACES_AND_DATA.md) · [Data Checker](DATA_CHECKER.md)
+- For implementation details, see [Architecture](ARCHITECTURE.md) and [Component Standard](COMPONENT_STANDARD.md).

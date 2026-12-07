@@ -1,0 +1,220 @@
+.inspector {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.inspector .panel-heading,
+.inspector-footer {
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.inspector-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-block: 0.25rem 1rem;
+}
+
+.inspector-identity > div:last-child {
+  min-width: 0;
+}
+
+.inspector-identity .type-mark {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.inspector-identity h2 {
+  margin: 0 0 0.375rem;
+  font-family: var(--font-heading, inherit);
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.inspector-node-type {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-transform: capitalize;
+}
+
+.inspector .settings-section {
+  margin-block: 1.5rem;
+}
+
+.inspector .settings-section > legend,
+.api-dialog .settings-section > legend {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.inspector .field:not(.boolean-field),
+.api-dialog .field {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.inspector .field > span,
+.api-dialog .field > span {
+  margin: 0;
+  color: var(--foreground);
+}
+
+.inspector [data-slot='native-select'],
+.api-dialog [data-slot='native-select'] {
+  width: 100%;
+  background-image: none;
+}
+
+.inspector [data-slot='native-select-wrapper'],
+.api-dialog [data-slot='native-select-wrapper'] {
+  width: 100%;
+  min-width: 0;
+}
+
+.inspector .boolean-field [data-slot='checkbox'] {
+  order: -1;
+}
+
+.inspector .schema-mode-card [data-slot='radio-group-item'] {
+  margin-top: 0.125rem;
+}
+
+.inspector .fiddler-picker-grid [data-slot='button'] {
+  height: auto;
+  min-height: 2.5rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-block: 0.5rem;
+}
+
+.inspector
+  :is(.gate-condition, .fiddler-operation, .schema-column, .schema-preview, .schema-mode-card) {
+  border-radius: var(--radius);
+}
+
+.inspector :is(.schema-mode-card.active, .fiddler-picker-grid button.active) {
+  border-color: var(--ring);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.inspector .fiddler-picker.open > .fiddler-picker-trigger {
+  border-color: var(--ring);
+  box-shadow: none;
+}
+
+.api-dialog[data-slot='dialog-content'] {
+  width: min(73rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  gap: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.api-dialog .api-dialog-header {
+  gap: 1rem;
+  background: var(--popover);
+}
+
+.node-edit-dialog .node-edit-content {
+  min-width: 0;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.node-edit-dialog .code-editor {
+  height: max(240px, calc(76dvh - 5rem));
+}
+
+.node-edit-dialog .plant-simulation-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.api-dialog .api-editor {
+  gap: 1.5rem;
+  padding: 1rem;
+}
+
+.api-dialog .api-connection {
+  gap: 1rem;
+}
+
+.api-dialog .api-request-editor {
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.api-dialog .api-request-head {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.api-dialog .api-raw-editor,
+.code-editor {
+  border-radius: var(--radius);
+}
+
+.code-editor {
+  --editor-selection: color-mix(in srgb, var(--primary) 24%, var(--card));
+}
+
+@media (max-width: 600px) {
+  .inspector .fiddler-join-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .api-dialog :is([data-slot='input'], [data-slot='native-select'], [role='tab'], button) {
+    min-height: 2.75rem;
+  }
+
+  .api-dialog :is([data-slot='input'], [data-slot='native-select'], [data-slot='textarea']) {
+    font-size: 1rem;
+  }
+
+  .api-dialog-header button {
+    min-width: 2.75rem;
+  }
+}
+.inspector button[data-slot='checkbox'] {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.375rem -0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-foreground);
+}
+
+.inspector button[data-slot='checkbox']::after {
+  inset: auto;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  pointer-events: none;
+}
+
+.inspector button[data-slot='checkbox'][data-state='checked']::after {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.inspector [data-slot='checkbox-indicator'] {
+  position: relative;
+  z-index: 1;
+}
