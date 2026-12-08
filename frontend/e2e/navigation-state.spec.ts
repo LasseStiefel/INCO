@@ -3,7 +3,7 @@ import { writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 test('navigation preserves a page-two row draft and protects the hidden canvas', async ({ page, request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const workspace = await (await request.get('/api/workspace', { headers })).json();
   const file = 'navigation-state-example.json';
   const path = join(workspace.path, file);

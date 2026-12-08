@@ -92,7 +92,7 @@ export function App() {
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    document.documentElement.style.setProperty('--inco-ui-scale', String((appearance.data?.scale ?? 100) / 100));
+    document.documentElement.style.setProperty('--simbridge-ui-scale', String((appearance.data?.scale ?? 100) / 100));
   }, [appearance.data?.scale]);
   const recent = useQuery({ queryKey: ['recent-projects'],
     queryFn: () => api<{ path: string; name: string; folder: string }[]>('/project/recent') });
@@ -146,14 +146,14 @@ export function App() {
   }, [workflow.data, state.load]);
   const discardDraft = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
-    window.incoConfirmClose = id => {
+    window.simbridgeConfirmClose = id => {
       if (!useWorkspace.getState().dirty) {
         void persistLayout().then(() => window.chrome?.webview?.postMessage({ type: 'closeConfirmation', id, discard: true }));
         return true;
       }
       void chooseProjectAction({
         title: 'Unsaved changes',
-        message: 'Discard unsaved workflow changes and close Inco Connector?',
+        message: 'Discard unsaved workflow changes and close SimBridge?',
         confirmLabel: 'Discard and close',
         variant: 'destructive',
       }).then(async choice => {
@@ -171,7 +171,7 @@ export function App() {
     };
     window.addEventListener('beforeunload', handler);
     return () => {
-      delete window.incoConfirmClose;
+      delete window.simbridgeConfirmClose;
       window.removeEventListener('beforeunload', handler);
     };
   }, [persistLayout]);
@@ -227,7 +227,7 @@ export function App() {
   discardDraft.current = draft.discard;
   const projectName = projectPath?.split(/[\\/]/).pop() || state.document?.name || 'Untitled workflow';
   useEffect(() => {
-    document.title = projectName + ' · Inco Connector';
+    document.title = projectName + ' · SimBridge';
   }, [projectName]);
   const trust = useQuery({
     queryKey: ['project-trust'],
@@ -357,7 +357,7 @@ export function App() {
     return (
       <div className="startup">
         <LoaderCircle className="spin" />
-        <p>Opening Inco…</p>
+        <p>Opening SimBridge…</p>
       </div>
     );
   const themeToggle = (
@@ -401,11 +401,11 @@ export function App() {
   return (
     <div className={`app ${darkMode ? 'dark' : 'light'}`}>
       <nav className="app-navigation" aria-label="Main navigation">
-        <div className="app-brand" title="Inco Connector">
-          <span className="app-brand-mark" aria-hidden="true">
-            <GitBranch size={16} />
-          </span>
-          <span>Inco Connector</span>
+        <div className="app-brand">
+          <img
+            src={darkMode ? '/simbridge-logo-light.png' : '/simbridge-logo-dark.png'}
+            alt="SimBridge"
+          />
         </div>
         <div className="app-navigation-items">
           {(
@@ -522,7 +522,6 @@ export function App() {
               run={run.data}
               startSchedule={startSchedule.data}
               onRun={start}
-              onExample={() => void switchProject(undefined, true)}
               onSaveConnector={saveConnector}
               onRetryNode={(nodeId) => saveRetryNode(nodeId, true)}
               saving={busy}
@@ -572,7 +571,7 @@ export function App() {
           </span>
           <span>
             Revision {state.document.revision} · {state.document.graph.nodes.length} nodes
-            <span className="statusbar-divider">|</span>Inco Connector
+            <span className="statusbar-divider">|</span>SimBridge
           </span>
         </footer>
       </main>

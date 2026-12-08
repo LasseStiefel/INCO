@@ -1,13 +1,13 @@
 using System.Data.Common;
+using System.Data.Odbc;
 using System.Globalization;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class SqlProfile
 {
@@ -42,7 +42,7 @@ public sealed class SqlConnector(ConnectorInstance config) : ConnectorBase<SqlSe
     public override JsonObject FetchJson() => QueryAsync(CancellationToken.None).GetAwaiter().GetResult();
     public override Task<JsonObject> FetchDataAsync(CancellationToken token) => Task.Run(() => QueryAsync(token), token);
     public override async Task<JsonArray> FetchPipelineInputAsync(WorkflowData input, CancellationToken token) =>
-        (await QueryAsync(token, nativeTypes: true))["table"]!.AsArray();
+        (await Task.Run(() => QueryAsync(token, nativeTypes: true), token))["table"]!.AsArray();
 
     public DbConnection CreateConnection()
     {
@@ -74,10 +74,26 @@ public sealed class SqlConnector(ConnectorInstance config) : ConnectorBase<SqlSe
             return new NpgsqlConnection(new NpgsqlConnectionStringBuilder { Host = profile.Host, Port = profile.Port, Database = profile.Database,
                 Username = profile.Username, Password = password, SslMode = profile.UseTls ? SslMode.VerifyFull : SslMode.Disable,
                 Timeout = Settings.TimeoutSeconds, CommandTimeout = Settings.TimeoutSeconds }.ToString());
-        return new SqlConnection(new SqlConnectionStringBuilder { DataSource = $"{profile.Host},{profile.Port}", InitialCatalog = profile.Database,
-            IntegratedSecurity = integrated, UserID = integrated ? "" : profile.Username, Password = password,
-            Encrypt = profile.UseTls, TrustServerCertificate = false, ConnectTimeout = Settings.TimeoutSeconds }.ToString());
+        var connectionString = new OdbcConnectionStringBuilder
+        {
+            Driver = "ODBC Driver 18 for SQL Server",
+            ["Server"] = QuoteOdbcValue($"tcp:{profile.Host},{profile.Port}"),
+            ["Database"] = QuoteOdbcValue(profile.Database),
+            ["Encrypt"] = profile.UseTls ? "yes" : "no",
+            ["TrustServerCertificate"] = "no"
+        };
+        if (integrated)
+            connectionString["Trusted_Connection"] = "yes";
+        else
+        {
+            connectionString["UID"] = QuoteOdbcValue(profile.Username);
+            connectionString["PWD"] = QuoteOdbcValue(password);
+        }
+        return new OdbcConnection(connectionString.ConnectionString) { ConnectionTimeout = Settings.TimeoutSeconds };
     }
+
+    // The builder treats already-braced text as ODBC syntax. Quote raw values explicitly.
+    private static string QuoteOdbcValue(string value) => "{" + value.Replace("}", "}}") + "}";
 
     private async Task<JsonObject> QueryAsync(CancellationToken token, bool nativeTypes = false)
     {
@@ -87,7 +103,12 @@ public sealed class SqlConnector(ConnectorInstance config) : ConnectorBase<SqlSe
         deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(Settings.TimeoutSeconds, 1, 3600)));
         var ct = deadline.Token;
         await using var connection = CreateConnection();
-        await connection.OpenAsync(ct);
+        try { await connection.OpenAsync(ct); }
+        catch (OdbcException ex) when (ex.Errors.Cast<OdbcError>().Any(error => error.SQLState is "IM002" or "IM003"))
+        {
+            throw new InvalidOperationException("SQL Server requires Microsoft ODBC Driver 18 for SQL Server. Install the driver for this application's architecture and retry.", ex);
+        }
+        ct.ThrowIfCancellationRequested();
         await using var command = connection.CreateCommand();
         command.CommandText = Settings.Query;
         command.CommandTimeout = Settings.TimeoutSeconds;
@@ -136,7 +157,7 @@ public sealed class SqlConnectorDefinition : ConnectorDefinition<SqlSettings>
     public override string Type => "sql";
     public override string DisplayName => "SQL Query";
     public override string EditorKind => "sql";
-    public override string HelpText => "Read a database using your SQL query and a saved connection profile. Use a database account with read-only permissions.";
+    public override string HelpText => "Run a SQL query using a saved connection profile. SQL Server requires Microsoft ODBC Driver 18 installed separately.";
     public override IReadOnlyList<ConfigField> Fields { get; } = new[] {
         new ConfigField("query", "SQL query", FieldKind.Multiline, true),
         new ConfigField("timeout_seconds", "Timeout (seconds)", FieldKind.Integer),

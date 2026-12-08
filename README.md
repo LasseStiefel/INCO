@@ -1,20 +1,27 @@
-<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/simbridge-dark-mode.png">
   <img src="docs/assets/simbridge.png" alt="SimBridge" width="640">
-</p>
+</picture>
 
-<h1 align="center">Inco Connector</h1>
+# SimBridge
 
 **A visual workflow editor for data and simulation on Windows x64.** Connect spreadsheets, databases, APIs, scripts, and Plant Simulation models. Transform records, route them through conditions, and inspect each run in a local desktop app.
 
-[Windows downloads](https://github.com/LasseStiefel/INCO/releases) · [User guide](docs/USER_GUIDE.md) · [Connector support matrix](docs/SUPPORT_MATRIX.md)
+[Windows downloads](https://github.com/LasseStiefel/SimBridge/releases) · [User guide](docs/USER_GUIDE.md) · [Connector support matrix](docs/SUPPORT_MATRIX.md)
 
 ## Get started
 
-1. Download the Windows x64 setup from [Releases](https://github.com/LasseStiefel/INCO/releases), then launch **Inco Connector** from the Start menu. Setup includes .NET and checks for WebView2.
-2. Select **Try an example** and start **Copy sample orders**. Open **Data** to see the synthetic input and the saved result.
-3. Save your own workflow as an `.inco` project. Relative file paths resolve beside the project file. The project embeds its Python requirements, and Python uses a project-local `.venv`.
+This is the SimBridge source repository. Tagged Windows releases are available from the [SimBridge releases page](https://github.com/LasseStiefel/SimBridge/releases).
 
-The first Windows installer is **unsigned**. Windows may show a SmartScreen warning or block installation under stricter device policies. The release includes a SHA-256 checksum for verifying the download. [Microsoft SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+### Download and run on Windows x64
+
+Open [Releases](https://github.com/LasseStiefel/SimBridge/releases) and expand **Assets** for the version you want. Run the setup EXE, then open the app from Start. Setup includes .NET and checks for WebView2. For a portable ZIP, when provided, extract the full archive before launching the desktop executable.
+
+Unsigned previews can trigger SmartScreen or be blocked by managed device policies. If the release provides `SHA256SUMS.txt`, compare the listed checksum with the output of `Get-FileHash -Algorithm SHA256 <installer-path>`.
+
+### Run a workflow from this checkout
+
+After building from source, choose **Start with a blank workflow** if prompted. Add **Start** and an **Excel workbook** node, connect them, and configure the workbook in the node inspector. Save as an `.inco` project and select the play button on Start. **Run output** shows progress and errors. Add **Save Data** to write records to a JSON file.
 
 ## What you can build
 
@@ -35,12 +42,17 @@ Install the [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
 
 The launcher restores frontend dependencies, builds the UI, and starts the desktop application. Use `.\Start.ps1 -Browser` to run the local API and open the session URL in a browser. Treat that URL as private.
 
-See the [development guide](docs/DEVELOPMENT.md) for tests and the [operations guide](docs/OPERATIONS.md) for building the installer.
+Use `.\Start.ps1 -Workspace C:\SimBridgeWorkspace` to choose a workspace for drafts and JSON workflows.
 
 ## Project and community
 
 - [Workspaces and data](docs/WORKSPACES_AND_DATA.md) explains project files, paths, and recovery.
 - [Architecture](docs/ARCHITECTURE.md) covers the React frontend, local .NET API, and WebView2 host.
+- [Development](docs/DEVELOPMENT.md) covers local builds, tests, and debugging.
+- [Component standard](docs/COMPONENT_STANDARD.md) covers node implementations and their shared data contract.
+- [Data Checker](docs/DATA_CHECKER.md) covers schema validation.
+- [Configuration and security](docs/CONFIGURATION_AND_SECURITY.md) covers credentials, project trust, and the local API.
+- [Operations](docs/OPERATIONS.md) covers local packaging and release handoff.
 - [Contributing](CONTRIBUTING.md) explains how to work on the project.
 - [Security](SECURITY.md) explains how to report a vulnerability privately.
 

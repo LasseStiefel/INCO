@@ -6,7 +6,7 @@ using PdfSharpCore.Fonts;
 using PdfSharpCore.Pdf;
 using PdfSharpCore.Utils;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class CreatePdfSettings : ConnectorSettings
 {

@@ -53,7 +53,9 @@ For Python, define `convert(data)` on Standard to return an array of row objects
 
 ### SQL Query
 
-SQL Query supports SQLite, PostgreSQL, and SQL Server. It runs a configured query with a row limit and timeout. SQLite opens its selected file in read-only mode. SQL credentials are part of the workflow component settings; protect workflow files accordingly. See [Configuration and Security](CONFIGURATION_AND_SECURITY.md#workspace-configuration).
+SQL Query supports SQLite, PostgreSQL, and SQL Server. It runs a configured query with a row limit and timeout. SQLite opens its selected file in read-only mode. Password-based profiles reference local system variables. See [Configuration and Security](CONFIGURATION_AND_SECURITY.md#project-and-application-configuration).
+
+For SQL Server on Windows, install [Microsoft ODBC Driver 18 for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server) separately. Use the x64 driver with the standard SimBridge installer. Existing profiles continue to use their host, port, authentication, and TLS settings. No ODBC data source (DSN) is required.
 
 ### API
 
@@ -61,7 +63,7 @@ Choose REST or SOAP on **Connection**. REST supports HTTP methods, JSON request 
 
 ### Azure Data Explorer
 
-Configure the cluster URL, database, and KQL query, then authenticate with Azure CLI (`az login`). Results are emitted as a table. See [Development](DEVELOPMENT.md) for test coverage limits.
+Use the public Azure cluster's HTTPS URL (`https://<cluster>.kusto.windows.net`), database, and KQL query. Sign in with Azure CLI (`az login`) before running the connector. It sends queries over the ADX REST API and emits the first primary result as a table. See [Development](DEVELOPMENT.md) for test coverage limits.
 
 ### Python and Plant Simulation
 

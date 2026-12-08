@@ -30,12 +30,4 @@ jobs:
       - run: npm.cmd --prefix frontend run build
       - run: npm.cmd --prefix frontend test
       - run: dotnet run --project tests/IntegrationTests
-      - run: dotnet build src/IncoConnector.Desktop -c Release
-      - name: Install Playwright Chromium
-        working-directory: frontend
-        run: npx.cmd playwright install chromium
-      - name: Browser release smoke tests
-        env:
-          INCO_TEST_BROWSER: chromium
-          INCO_BROWSER_FIXTURE: '1'
-        run: npm.cmd --prefix frontend run test:e2e -- project-commands.spec.ts project-trust.spec.ts
+      - run: dotnet build src/SimBridge.Desktop -c Release

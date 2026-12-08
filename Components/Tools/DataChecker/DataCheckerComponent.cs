@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class DataCheckerSettings : ConnectorSettings
 {

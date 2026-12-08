@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('configure Data Fiddler rules before connecting streams and map append columns', async ({ page, request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const source = { id: 'orders-a', name: 'Orders A', type: 'read_data', enabled: true, settings: { input_path: 'first.json' } };
   const second = { ...source, id: 'orders-b', name: 'Orders B' };
   const fiddler = { id: 'fiddler', name: 'Data Fiddler', type: 'json_fiddler', enabled: true, settings: {} };

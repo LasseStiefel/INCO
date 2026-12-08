@@ -61,8 +61,8 @@ type DataSnapshot = {
 };
 
 const windowQuery = '?view=workflow-data';
-const readyMessage = 'inco:workflow-data-ready';
-const snapshotMessage = 'inco:workflow-data-snapshot';
+const readyMessage = 'simbridge:workflow-data-ready';
+const snapshotMessage = 'simbridge:workflow-data-snapshot';
 
 export function isWorkflowDataWindow() {
   return location.search === windowQuery;

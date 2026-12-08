@@ -18,21 +18,21 @@ Open **Settings → Project → Python environment** to create .venv, edit the e
 
 ## Application data
 
-Inco keeps local variables, recent project locations, desktop and editor preferences, recovery snapshots, and run history in `%LOCALAPPDATA%\IncoConnector`. These settings follow the Windows user. Share the project folder without .venv, and have the recipient supply local variable values and recreate the environment.
+SimBridge keeps local variables, recent project locations, desktop and editor preferences, recovery snapshots, and run history in `%LOCALAPPDATA%\SimBridge`. These settings follow the Windows user. Share the project folder without .venv, and have the recipient supply local variable values and recreate the environment.
 
-The launcher `-Workspace` option and `INCO_WORKSPACE` select the workspace for JSON workflows, unsaved projects, and the generated example.
+The launcher `-Workspace` option and `SIMBRIDGE_WORKSPACE` select the workspace for JSON workflows and unsaved projects.
 
 ## JSON workflows
 
-Open a `.json` workflow from the same project picker as an `.inco` file. Inco preserves the workflow graph and settings and can reopen the file on startup. Relative connector paths in JSON workflows resolve from the workspace folder.
+Open a `.json` workflow from the same project picker as an `.inco` file. SimBridge preserves the workflow graph and settings and can reopen the file on startup. Relative connector paths in JSON workflows resolve from the folder containing the JSON file.
 
-Use **Save as project** to create an `.inco` file with a project ID and embedded Python requirements. Manual and scheduled runs require the saved project. Inco preserves the source JSON. If the destination uses a different data root, copy referenced files or update their paths before running. [JSON workflow support decision](decisions/0002-json-workflows-remain-supported.md)
+Use **Save as project** to create an `.inco` file with a project ID and embedded Python requirements. Manual and scheduled runs require the saved project. SimBridge preserves the source JSON. If the destination uses a different project folder, copy referenced files or update their paths before running.
 
 ## What persists?
 
 | Item | Behavior |
 | --- | --- |
-| Connector sample | Saved under .inco-connector-samples for offline configuration |
+| Connector sample | Saved under .simbridge-connector-samples for offline configuration |
 | Tables between nodes | Kept in memory for the current run |
 | Save Data output | Explicitly writes a table JSON file in the project folder |
 | Read Data input | Reads a chosen table from the project folder |
@@ -56,4 +56,4 @@ Every row is an object with the same set of nonblank, case-sensitive column name
 
 Stop active runs and copy the .inco and its input files and saved outputs together. Leave .venv behind and recreate it at the destination. Verify any absolute paths and external services before running. The project keeps its ID when moved. Save As creates a new project ID at the new path.
 
-Inco retains up to five local recovery snapshots of unsaved edits. Use **File → Recover unsaved changes** if you dismissed the prompt. Recovery opens the edits as an unsaved draft so you can review them before saving.
+SimBridge retains up to five local recovery snapshots of unsaved edits. Use **File → Recover unsaved changes** if you dismissed the prompt. Recovery opens the edits as an unsaved draft so you can review them before saving.

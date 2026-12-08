@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Workflow } from '../src/types';
 
-const headers = { 'X-Inco-Session': 'integration-test-session' };
+const headers = { 'X-SimBridge-Session': 'integration-test-session' };
 
 test('offers a previous draft without modifying the saved project until Save', async ({ request, page }) => {
   const getWorkflow = async (): Promise<Workflow> => (await request.get('/api/workflow', { headers })).json();
@@ -79,7 +79,7 @@ test('offers a startup choice and keeps the previous project in Open Recent', as
     await page.getByRole('button', { name: 'File', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Open Recent', exact: true }).press('ArrowRight');
     const item = page.getByRole('menuitem', { name: /fixture\.inco/ });
-    await expect(item).toContainText('inco-integration-tests-');
+    await expect(item).toContainText('simbridge-integration-tests-');
     await item.click();
     await expect(page.locator('.topbar-title')).toHaveText('fixture.inco');
   } finally {

@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class DebugSettings : ConnectorSettings
 {

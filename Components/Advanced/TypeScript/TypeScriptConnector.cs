@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class TypeScriptConnector(ConnectorInstance config) : ConnectorBase<TypeScriptSettings>(config)
 {

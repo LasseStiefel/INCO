@@ -24,10 +24,10 @@ The desktop host starts the local API and opens its launch URL in WebView2. The 
 | Area | Responsibility |
 | --- | --- |
 | `frontend/` | React/TypeScript editor and application pages; Vite build and Vitest/Playwright tests |
-| `src/IncoConnector.Desktop/` | Windows WPF host, WebView2 setup, and native file dialogs |
-| `src/IncoConnector.Api/` | ASP.NET Core local API, static frontend hosting, Python environment service, recurring Start scheduling |
-| `src/IncoConnector.Application/` | Workflow document/repository, run coordination, start-trigger selection |
-| `src/IncoConnector.Engine/` | Shared compilation unit that includes the root `Core/`, `Models/`, `Components/`, `Flow/`, and `Persistence/` source |
+| `src/SimBridge.Desktop/` | Windows WPF host, WebView2 setup, and native file dialogs |
+| `src/SimBridge.Api/` | ASP.NET Core local API, static frontend hosting, Python environment service, recurring Start scheduling |
+| `src/SimBridge.Application/` | Workflow document/repository, run coordination, start-trigger selection |
+| `src/SimBridge.Engine/` | Shared compilation unit that includes the root `Core/`, `Models/`, `Components/`, `Flow/`, and `Persistence/` source |
 | `Components/` | Connector definitions, settings, and runtime implementations |
 | `Flow/` and `Models/` | Graph validation/execution and workflow/data models |
 | `Persistence/` | JSON file storage and record-envelope validation |
@@ -37,7 +37,7 @@ The Engine project includes the shared top-level source files rather than duplic
 
 ## Startup path
 
-1. `Start.ps1` optionally sets `INCO_WORKSPACE`, ensures frontend dependencies are available, builds the Vite app, then starts either the desktop project or API project.
+1. `Start.ps1` optionally sets `SIMBRIDGE_WORKSPACE`, ensures frontend dependencies are available, builds the Vite app, then starts either the desktop project or API project.
 2. The desktop project initializes WebView2 and starts the API host. Browser mode starts the API directly.
 3. `LocalApi.StartAsync` chooses the published `wwwroot` or development `frontend/dist`, creates a random session token, binds loopback, and registers application services.
 4. The UI uses the launch URL and session header to call the local API.

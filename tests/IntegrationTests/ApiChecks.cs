@@ -2,13 +2,13 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
-using IncoConnector;
+using SimBridge;
 
 internal static class ApiChecks
 {
     public static async Task Run()
     {
-        const string variableName = "INCO_TEST_API_SECRET";
+        const string variableName = "SIMBRIDGE_TEST_API_SECRET";
         var previousValue = Environment.GetEnvironmentVariable(variableName);
         Environment.SetEnvironmentVariable(variableName, null);
         try

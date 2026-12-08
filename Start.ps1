@@ -1,9 +1,9 @@
 param([switch]$Browser, [string]$Workspace)
 $ErrorActionPreference = 'Stop'
-$previousWorkspace = $env:INCO_WORKSPACE
+$previousWorkspace = $env:SIMBRIDGE_WORKSPACE
 Push-Location $PSScriptRoot
 try {
-    if ($Workspace) { $env:INCO_WORKSPACE = [System.IO.Path]::GetFullPath($Workspace) }
+    if ($Workspace) { $env:SIMBRIDGE_WORKSPACE = [System.IO.Path]::GetFullPath($Workspace) }
     $dotnetCandidates = @()
     if ($env:DOTNET_ROOT) { $dotnetCandidates += Join-Path $env:DOTNET_ROOT 'dotnet.exe' }
     $pathDotnet = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue
@@ -27,7 +27,7 @@ try {
     }
 
     $frontendLockHash = (Get-FileHash -LiteralPath 'frontend/package-lock.json').Hash
-    $frontendInstallStamp = 'frontend/node_modules/.inco-lock-hash'
+    $frontendInstallStamp = 'frontend/node_modules/.simbridge-lock-hash'
     $installedLockHash = if (Test-Path -LiteralPath $frontendInstallStamp) {
         Get-Content -LiteralPath $frontendInstallStamp -Raw
     }
@@ -42,8 +42,8 @@ try {
     }
     npm.cmd --prefix frontend run build
     if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
-    if ($Browser) { & $dotnetPath run --project src/IncoConnector.Api }
-    else { & $dotnetPath run --project src/IncoConnector.Desktop }
+    if ($Browser) { & $dotnetPath run --project src/SimBridge.Api }
+    else { & $dotnetPath run --project src/SimBridge.Desktop }
     if ($LASTEXITCODE -ne 0) { throw 'Workspace launch failed.' }
 }
-finally { $env:INCO_WORKSPACE = $previousWorkspace; Pop-Location }
+finally { $env:SIMBRIDGE_WORKSPACE = $previousWorkspace; Pop-Location }
