@@ -4,9 +4,9 @@
 
 ## Project and application configuration
 
-New projects resolve relative connector paths from the .inco file's folder. Older projects retain their workspace path rules until you choose to switch. See [Workspaces and Data](WORKSPACES_AND_DATA.md).
+Relative connector paths resolve from the folder containing the project or workflow file. Unsaved workflows use the workspace folder. See [Workspaces and Data](WORKSPACES_AND_DATA.md).
 
-**Settings** stores named system variables in an application-local `.env` file under `%LOCALAPPDATA%\IncoConnector`. Python processes and the API and SQL connectors use these values for scripts and request credentials. The file is ignored by `.gitignore`; keep it private and do not commit it. The code writes quoted values and supports simple `NAME=value` lines; it is not a general shell script.
+**Settings** stores named system variables in an application-local `.env` file under `%LOCALAPPDATA%\SimBridge`. Python processes and the API and SQL connectors use these values for scripts and request credentials. The file is ignored by `.gitignore`; keep it private and do not commit it. The code writes quoted values and supports simple `NAME=value` lines; it is not a general shell script.
 
 SQL profiles can reference a password variable for PostgreSQL or SQL Server. Entering a new password stores it in the application-local `.env` and puts the variable name in the workflow. SQL Server also supports Windows authentication. SQLite opens databases read-only.
 

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import type { Run, Workflow } from '../src/types';
 
 test('retries a failed node with retained input and continues downstream', async ({ page, request }, testInfo) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const getWorkflow = async (): Promise<Workflow> => (await request.get('/api/workflow', { headers })).json();
   const getRun = async (): Promise<Run | null> => (await request.get('/api/runs/current', { headers })).json();
   const original = await getWorkflow();

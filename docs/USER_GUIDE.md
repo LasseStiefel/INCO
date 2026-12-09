@@ -4,20 +4,29 @@
 
 ## 1. Open the application
 
-From the repository root, run `.\Start.ps1` in PowerShell. The script builds the frontend and starts the Windows desktop host. Keep the terminal open while using the app.
+Open the installed app from Start, or run `.\Start.ps1` from the development checkout in PowerShell. The script builds the frontend and starts the Windows desktop host. Keep that terminal open while using the source build. See the [README](../README.md#get-started) for download and setup instructions.
 
 Browser mode is available with `.\Start.ps1 -Browser`. Open the session URL printed in the terminal. The browser is still talking to a local API; see [Configuration and Security](CONFIGURATION_AND_SECURITY.md#local-api-boundary).
 
 ## 2. Create a workflow
 
-1. Open **Workflow** and add **Start** from the component library.
+1. Choose **Start with a blank workflow** if prompted, or select **File → New** to start over. Open **Workflow** and add **Start** from the component library.
 2. Add a source node, such as **Excel workbook**, and connect it to **Start**.
 3. Select the source and configure its fields in the inspector. Several instances of one component type can have different settings.
 4. Add transformation, validation, or output nodes as needed. Configure each node's enabled action.
-5. Select **Validate** and resolve reported graph or configuration issues.
-6. Select **Save**, then **Start flow**. Follow node status and messages in **Run output**.
+5. Select **Save** and choose a location for the `.inco` project. Resolve any graph or configuration issues reported when saving or running.
+6. Select the play button on the **Start** node. Follow node status and messages in **Run output**. For a reopened project, choose **Trust workflow** if you have reviewed its contents and want to enable execution. See [Workflow trust](CONFIGURATION_AND_SECURITY.md#workflow-trust).
 
 Connections specify execution dependencies and carry records in memory. A branch receives an isolated copy. Components receive data from directly connected nodes. A join keeps arriving inputs separate; use **Data Fiddler** to select, merge, or reshape branch records before connecting a single-input component. See [Component Catalog](CONNECTORS.md) for node behavior.
+
+## Run the Excel-to-PDF example
+
+1. Copy the entire [Excel-to-PDF example folder](../examples/excel-to-pdf/) to a writable folder. Keep `orders.inco` and `orders.xlsx` together.
+2. In SimBridge, choose **File → Open** and select `orders.inco`. Review the three connected nodes and choose **Trust workflow**.
+3. Select the play button on **Start**. **Orders** reads the three order lines from the workbook's **Orders** sheet. **Create orders report** writes them to `orders-report.pdf`.
+4. Open the PDF beside `orders.inco` in File Explorer. It contains order numbers, items, and quantities. Change a quantity in the workbook, save it, and run again to replace the report.
+
+Both filenames are relative to the [project folder](WORKSPACES_AND_DATA.md#project-folder). The records pass directly from Excel to the PDF node in memory.
 
 ## 3. Test and inspect
 

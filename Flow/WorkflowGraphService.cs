@@ -1,5 +1,5 @@
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class WorkflowGraphService
 {

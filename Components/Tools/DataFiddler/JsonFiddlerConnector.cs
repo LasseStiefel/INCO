@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class JsonFiddlerSettings : ConnectorSettings
 {

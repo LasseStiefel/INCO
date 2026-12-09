@@ -62,7 +62,7 @@ test('Debug breakpoint waits for manual resume', async ({ page }) => {
 });
 
 test.beforeEach(async ({ request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const response = await request.get('/api/workflow', { headers });
   const document = await response.json();
   document.components = document.components.filter((c: { id: string }) => c.id === 'excel-1');

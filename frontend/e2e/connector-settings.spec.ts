@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import type { Run, Workflow } from '../src/types';
 
 test('configure a connector sample and validate its live output', async ({ page, request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const readWorkflow = async (): Promise<Workflow> =>
     (await request.get('/api/workflow', { headers })).json();
   const original = await readWorkflow();

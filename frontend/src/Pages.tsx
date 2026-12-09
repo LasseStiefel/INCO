@@ -111,7 +111,7 @@ export function TablePreview({
     </>
   );
 }
-export function DataExplorer() {
+export function DataExplorer({ folder, saved }: { folder?: string; saved: boolean }) {
   const client = useQueryClient();
   const confirm = useConfirmation((state) => state.open);
   const files = useQuery({ queryKey: ['files'], queryFn: () => api<Artifact[]>('/data') });
@@ -220,7 +220,7 @@ export function DataExplorer() {
       <div className="page-title shell-page-heading">
         <div>
           <h1>Data explorer</h1>
-          <p>Inspect files and edit table data in your workspace.</p>
+          <p>{saved ? 'Inspect JSON files and edit tables in the project folder and its subfolders.' : 'Showing JSON files in the workspace until you save or open a project.'}{folder && <> <code>{folder}</code></>}</p>
         </div>
         <Button
           variant="outline"
@@ -244,8 +244,8 @@ export function DataExplorer() {
               placeholder="Search files"
             />
           </label>
-          <div className="data-file-count">{files.data?.length ?? 0} files in the project folder</div>
-          {files.data?.length === 0 && <p className="muted">No files in this workspace. Run a workflow with a Save Data node to create one.</p>}
+          <div className="data-file-count">{files.data?.length ?? 0} JSON files</div>
+          {files.data?.length === 0 && <p className="muted">No JSON files here yet. Run a workflow with a Save Data node to create one.</p>}
           {!!files.data?.length && filteredFiles?.length === 0 && (
             <div className="file-search-empty">
               <p>No files match “{search}”.</p>

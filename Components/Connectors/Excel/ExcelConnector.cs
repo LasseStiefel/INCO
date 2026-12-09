@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using ClosedXML.Excel;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class ExcelConnector(ConnectorInstance config) : ConnectorBase<ExcelSettings>(config)
 {

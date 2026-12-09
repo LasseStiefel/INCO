@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.Json.Serialization;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public abstract class ConnectorSettings
 {

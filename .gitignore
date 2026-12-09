@@ -14,17 +14,15 @@ frontend/dist/
 playwright-report/
 test-results/
 *.tsbuildinfo
-.inco-view-preferences.json
-.inco-connector-samples/
+.simbridge-view-preferences.json
+.simbridge-connector-samples/
 *.log
 publish/
-.inco-project-preferences.json
-.inco-draft.json
-.inco-run-history.json
-.inco-draft.recovered-*.json
+.simbridge-project-preferences.json
+.simbridge-draft.json
+.simbridge-run-history.json
+.simbridge-draft.recovered-*.json
 
-.inco-layout.json
+.simbridge-layout.json
 
-.inco-recovery/
-
-/dataFiles/
+.simbridge-recovery/

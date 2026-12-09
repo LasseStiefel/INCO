@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public interface IRunExternalProgramActions
 {
@@ -48,6 +48,7 @@ public sealed class RunExternalProgramConnector(ConnectorInstance config)
         Process.Start(new ProcessStartInfo(programPath)
         {
             UseShellExecute = true,
+            WorkingDirectory = AppPaths.ProjectDirectory,
             Arguments = string.IsNullOrWhiteSpace(Settings.ArgumentFilePath) ? "" : $"\"{argumentFile}\""
         });
         return baseline;

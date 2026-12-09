@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Json.Pointer</RootNamespace>
+    <AssemblyName>JsonPointer.Net</AssemblyName>
+    <PackageId>IncoConnector.Source.JsonPointer</PackageId>
+    <IsPackable>false</IsPackable>
+    <Version>7.0.2</Version>
+    <AssemblyVersion>7.0.0.0</AssemblyVersion>
+    <FileVersion>7.0.2</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Json.More/Json.More.csproj" />
+    <PackageReference Include="Humanizer.Core" Version="2.14.1" />
+  </ItemGroup>
+</Project>

@@ -1,20 +1,21 @@
 using System.Net;
+using System.Data.Odbc;
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ClosedXML.Excel;
-using IncoConnector;
-using IncoConnector.Api;
-using IncoConnector.Application;
+using SimBridge;
+using SimBridge.Api;
+using SimBridge.Application;
 using Microsoft.Extensions.Hosting;
 
 var repo = Directory.GetCurrentDirectory();
-while (!File.Exists(Path.Combine(repo, "src", "IncoConnector.Engine", "IncoConnector.Engine.csproj"))) repo = Directory.GetParent(repo)!.FullName;
-var scratch = Path.Combine(Path.GetTempPath(), "inco-integration-tests-" + Guid.NewGuid().ToString("N"));
-Environment.SetEnvironmentVariable("INCO_WORKSPACE", scratch);
-Environment.SetEnvironmentVariable("INCO_APP_DATA", scratch);
+while (!File.Exists(Path.Combine(repo, "src", "SimBridge.Engine", "SimBridge.Engine.csproj"))) repo = Directory.GetParent(repo)!.FullName;
+var scratch = Path.Combine(Path.GetTempPath(), "simbridge-integration-tests-" + Guid.NewGuid().ToString("N"));
+Environment.SetEnvironmentVariable("SIMBRIDGE_WORKSPACE", scratch);
+Environment.SetEnvironmentVariable("SIMBRIDGE_APP_DATA", scratch);
 var freshWorkspace = new WorkflowRepository().Get();
 Check(freshWorkspace.Components.Count == 0 && freshWorkspace.Graph.Nodes.Count == 0 &&
     new WorkflowRepository().ProjectPath is null && new WorkflowRepository().IsJsonWorkflow == false &&
@@ -37,6 +38,7 @@ await MemoryFlowChecks.Run();
 await PythonChecks.Run();
 await PlantSimChecks.Run();
 await ConnectorPipelineChecks.Run();
+AdxChecks.Run();
 var sqlFile = Path.Combine(scratch, "query-test.db");
 using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={sqlFile}"))
 {
@@ -68,7 +70,24 @@ var restoredSql = (SqlSettings)sqlDefinition.ReadSettings(sqlDefinition.WriteSet
 Check(restoredSql.Profiles.Single().FilePath == sqlFile && restoredSql.ProfileId == "local", "SQL profiles round-trip through configuration");
 sqlSettings.Profiles = new() { new SqlProfile { Id = "local", Provider = "sqlserver", Host = "localhost", Port = 1433, Database = "Example", IntegratedSecurity = true } };
 using (var connection = ((SqlConnector)sqlConnector).CreateConnection())
-    Check(connection is Microsoft.Data.SqlClient.SqlConnection && new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection.ConnectionString).IntegratedSecurity, "SQL Server profile builds Windows authentication connection");
+{
+    var options = new OdbcConnectionStringBuilder(connection.ConnectionString);
+    Check(connection is OdbcConnection odbc && odbc.ConnectionTimeout == sqlSettings.TimeoutSeconds &&
+        options.Driver.Trim('{', '}') == "ODBC Driver 18 for SQL Server" && (string)options["Server"] == "{tcp:localhost,1433}" &&
+        (string)options["Trusted_Connection"] == "yes" && (string)options["Encrypt"] == "yes" &&
+        (string)options["TrustServerCertificate"] == "no" && !options.ContainsKey("PWD"),
+        "SQL Server profile uses the external ODBC driver with Windows authentication and verified TLS");
+}
+sqlSettings.Profiles[0].IntegratedSecurity = false;
+sqlSettings.Profiles[0].Username = "reader";
+sqlSettings.Profiles[0].Password = "{secret;Encrypt=no}";
+using (var connection = ((SqlConnector)sqlConnector).CreateConnection())
+{
+    var options = new OdbcConnectionStringBuilder(connection.ConnectionString);
+    Check((string)options["UID"] == "{reader}" && (string)options["PWD"] == "{{secret;Encrypt=no}}}" &&
+        (string)options["Encrypt"] == "yes" && !options.ContainsKey("Trusted_Connection"),
+        "SQL Server passes SQL credentials without changing connection options");
+}
 sqlSettings.Profiles[0] = new SqlProfile { Id = "local", Provider = "postgresql", Database = "Example", Username = "reader" };
 using (var connection = ((SqlConnector)sqlConnector).CreateConnection())
     Check(connection is Npgsql.NpgsqlConnection && new Npgsql.NpgsqlConnectionStringBuilder(connection.ConnectionString).SslMode == Npgsql.SslMode.VerifyFull, "PostgreSQL profile enables certificate-verified TLS");
@@ -361,7 +380,6 @@ if (args.Contains("--serve"))
 var fixturePath = Path.Combine(scratch, args.Contains("--serve") ? "fixture.inco" : "import-fixture.json");
 if (!args.Contains("--serve")) File.WriteAllText(fixturePath, JsonSerializer.Serialize(apiFixture, AppPaths.JsonOptions));
 fixtureRepository.Open(fixturePath);
-if (args.Contains("--serve")) fixtureRepository.SetTrust(true);
 var host = await LocalApi.StartAsync(Path.Combine(repo, "frontend", "dist"), args.Contains("--serve") ? 5178 : 0,
     "integration-test-session", fixtureRepository);
 if (args.Contains("--serve"))
@@ -375,7 +393,7 @@ try
 {
     using var client = new HttpClient { BaseAddress = new Uri(host.LaunchUrl.Split('#')[0]) };
     Check((await client.GetAsync("api/workflow")).StatusCode == HttpStatusCode.Unauthorized, "API rejects unauthenticated requests");
-    client.DefaultRequestHeaders.Add("X-Inco-Session", "integration-test-session");
+    client.DefaultRequestHeaders.Add("X-SimBridge-Session", "integration-test-session");
     client.DefaultRequestHeaders.Add("Origin", "https://untrusted.example");
     Check((await client.GetAsync("api/workflow")).StatusCode == HttpStatusCode.Unauthorized, "API rejects foreign browser origins");
     client.DefaultRequestHeaders.Remove("Origin");
@@ -403,7 +421,7 @@ try
     var response = await client.PutAsJsonAsync("api/workflow", invalid);
     response.EnsureSuccessStatusCode();
     var saved = (await response.Content.ReadFromJsonAsync<SaveResult>())!;
-    Check(saved.Diagnostics.Count > 0 && File.Exists(Path.Combine(scratch, ".inco-draft.json")), "Invalid draft remains saved for editing");
+    Check(saved.Diagnostics.Count > 0 && File.Exists(Path.Combine(scratch, ".simbridge-draft.json")), "Invalid draft remains saved for editing");
     await Task.Delay(1100);
     Check((await client.GetAsync("api/workflow")).IsSuccessStatusCode, "Scheduler keeps the API alive while an invalid draft is saved");
     Check((await client.PutAsJsonAsync("api/workflow", document)).StatusCode == HttpStatusCode.Conflict, "Stale saves rejected");
@@ -514,27 +532,37 @@ try
         history.Entries.All(entry => entry.RecordPreviews is null),
         "Later runs retain the earlier connector failure without retaining record previews");
     (await client.PutAsJsonAsync("api/runs/history/preferences", new { keepRecordPreviews = true })).EnsureSuccessStatusCode();
-    var exampleResponse = await client.PostAsync("api/project/example", null);
-    exampleResponse.EnsureSuccessStatusCode();
-    var example = (await exampleResponse.Content.ReadFromJsonAsync<WorkflowDocument>())!;
-    Check(example.Graph.Nodes.Count == 3 && example.Graph.Connections.Count == 2, "The bundled example loads a connected three-node workflow");
-    (await client.PostAsJsonAsync("api/runs", new { revision = example.Revision })).EnsureSuccessStatusCode();
+    var blankResponse = await client.PostAsync("api/project/new", null);
+    blankResponse.EnsureSuccessStatusCode();
+    var blank = (await blankResponse.Content.ReadFromJsonAsync<WorkflowDocument>())!;
+    Check(blank.Components.Count == 0 && blank.Graph.Nodes.Count == 0, "New projects start with a blank workflow");
+
+    var portableWorkflow = apiFixture.Copy();
+    portableWorkflow.Revision = blank.Revision;
+    portableWorkflow.Components.Single(component => component.Type == "start").Settings =
+        startDefinition.WriteSettings(new StartSettings { Recurring = false });
+    var previewProjectResponse = await client.PutAsJsonAsync("api/project", new
+    {
+        path = Path.Combine(scratch, "preview-test.inco"),
+        document = portableWorkflow
+    });
+    previewProjectResponse.EnsureSuccessStatusCode();
+    portableWorkflow = (await previewProjectResponse.Content.ReadFromJsonAsync<SaveResult>())!.Document;
+    (await client.PostAsJsonAsync("api/runs", new { revision = portableWorkflow.Revision })).EnsureSuccessStatusCode();
     for (var i = 0; i < 100; i++) { await Task.Delay(50); run = (await client.GetFromJsonAsync<RunSnapshot>("api/runs/current"))!; if (run.Status != "running") break; }
-    var exampleOutput = example.Graph.Nodes.Last().Actions.Single().OutputPath;
-    Check(run.Status == "completed" && JsonStore.ReadJsonFile(AppPaths.Resolve(exampleOutput))["table"]!.AsArray().Count == 3,
-        "The bundled example writes three inspectable output rows on its first run");
+    Check(run.Status == "completed", "The preview retention workflow completes");
     history = await client.GetFromJsonAsync<HistoryResponse>("api/runs/history");
     Check(history!.Entries[0].RecordPreviews is { Count: > 0 }, "The preview retention choice applies to later runs");
     (await client.PutAsJsonAsync("api/runs/history/preferences", new { keepRecordPreviews = false })).EnsureSuccessStatusCode();
     history = await client.GetFromJsonAsync<HistoryResponse>("api/runs/history");
-    await using var reloadedHistory = new RunCoordinator(Path.Combine(scratch, ".inco-run-history.json"));
+    await using var reloadedHistory = new RunCoordinator(Path.Combine(scratch, ".simbridge-run-history.json"));
     Check(history!.Entries.All(entry => entry.RecordPreviews is null) &&
         reloadedHistory.History().Entries.Length == history.Entries.Length,
         "Turning off previews clears them while saved run metadata survives restart");
     const string updatedRequirements = "packaging==24.2";
     (await client.PutAsJsonAsync("api/python-environment/requirements", new { content = updatedRequirements })).EnsureSuccessStatusCode();
-    var portableProject = Path.Combine(scratch, "shared-project", "example.inco");
-    (await client.PutAsJsonAsync("api/project", new { path = portableProject, document = example, requirements = "packaging==20.0" })).EnsureSuccessStatusCode();
+    var portableProject = Path.Combine(scratch, "shared-project", "orders.inco");
+    (await client.PutAsJsonAsync("api/project", new { path = portableProject, document = portableWorkflow, requirements = "packaging==20.0" })).EnsureSuccessStatusCode();
     var recipient = new WorkflowRepository(Path.Combine(scratch, "recipient"));
     var shared = recipient.Open(portableProject);
     Check(shared.Requirements == updatedRequirements && shared.ProjectId is not null,
@@ -562,10 +590,10 @@ try
     Check(updated.Requirements == nextRequirements && updated.ProjectId == shared.ProjectId,
         "Saving requirements updates only the project manifest and preserves its ID");
     (await client.PostAsJsonAsync("api/runs", new { revision = opened.Revision })).EnsureSuccessStatusCode();
-    var portableOutput = AppPaths.Resolve(exampleOutput, projectFolder);
+    var portableOutput = AppPaths.Resolve("orders.json", projectFolder);
     for (var attempt = 0; attempt < 50 && !File.Exists(portableOutput); attempt++) await Task.Delay(100);
-    Check(File.Exists(portableOutput), "A reopened project reads its copied example input and writes beside its own .inco file");
-    using (AppPaths.UseProject(projectFolder, projectFolder))
+    Check(File.Exists(portableOutput), "A reopened project reads its configured workbook and writes beside its own .inco file");
+    using (AppPaths.UseProject(projectFolder))
     {
         var script = new TypeScriptConnector(new ConnectorInstance
         {

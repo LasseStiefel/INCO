@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class RunPlantSim(ConnectorInstance config) : ConnectorBase<RunPltSimSettings>(config)
 {

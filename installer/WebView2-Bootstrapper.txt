@@ -1,0 +1,10 @@
+Microsoft Edge WebView2 Evergreen Runtime Bootstrapper
+
+The Windows setup packages the Microsoft-authored Evergreen Runtime
+Bootstrapper. Setup runs the bootstrapper if the runtime is missing.
+
+Microsoft provides the runtime and its software license terms at:
+https://developer.microsoft.com/microsoft-edge/webview2/#download-section
+
+The SDK distributed with SimBridge has its own license and notices
+in licenses/Microsoft.Web.WebView2.

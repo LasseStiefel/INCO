@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class ApiSettings : ConnectorSettings
 {

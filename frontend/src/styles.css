@@ -2337,5 +2337,5 @@ button.api-tree-name {
 
 :is(.topbar, .workspace-toolbar, .app-navigation-items, .palette-content, .inspector-body, .inspector-footer,
     .connector-settings-heading, .connector-stage-panel, .connector-settings-footer, .settings-content,
-    .run-log, .run-history, .log-entries, .data-layout) { zoom: var(--inco-ui-scale, 1); }
+    .run-log, .run-history, .log-entries, .data-layout) { zoom: var(--simbridge-ui-scale, 1); }
 .run-log .log-entries { zoom: 1; }

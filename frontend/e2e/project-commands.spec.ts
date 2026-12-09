@@ -49,7 +49,7 @@ for (const destination of ['New', 'Open', 'Close']) {
       await page.getByRole('button', { name: 'Add Start node' }).click();
       await expect(page.getByText('Unsaved', { exact: true })).toBeVisible();
       if (destination === 'Close') {
-        expect(await page.evaluate(() => window.incoConfirmClose?.('test-close'))).toBe(true);
+        expect(await page.evaluate(() => window.simbridgeConfirmClose?.('test-close'))).toBe(true);
         const dialog = page.getByRole('dialog', { name: 'Unsaved changes' });
         await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
         await dialog.getByRole('button', { name: choice, exact: true }).click();
