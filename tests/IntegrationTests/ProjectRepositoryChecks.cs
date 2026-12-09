@@ -1,6 +1,6 @@
 using System.Text.Json;
-using IncoConnector;
-using IncoConnector.Application;
+using SimBridge;
+using SimBridge.Application;
 
 internal static class ProjectRepositoryChecks
 {
@@ -103,8 +103,8 @@ internal static class ProjectRepositoryChecks
 
         var recoveryWorkspace = Path.Combine(scratch, "startup-recovery");
         Directory.CreateDirectory(recoveryWorkspace);
-        var preferences = Path.Combine(recoveryWorkspace, ".inco-project-preferences.json");
-        var draft = Path.Combine(recoveryWorkspace, ".inco-draft.json");
+        var preferences = Path.Combine(recoveryWorkspace, ".simbridge-project-preferences.json");
+        var draft = Path.Combine(recoveryWorkspace, ".simbridge-draft.json");
         var rejectedContents = File.ReadAllText(rejected);
         File.WriteAllText(preferences, JsonSerializer.Serialize(new { lastProjectPath = rejected }));
         CheckRestoreError(rejected, error => error.InnerException is InvalidDataException &&
@@ -122,7 +122,7 @@ internal static class ProjectRepositoryChecks
         recovery.RecoverBlank();
         var freshRecovery = new WorkflowRepository(recoveryWorkspace);
         Check(freshRecovery.ProjectPath is null && freshRecovery.Get().Graph.Nodes.Count == 0 &&
-            Directory.GetFiles(recoveryWorkspace, ".inco-draft.recovered-*.json")
+            Directory.GetFiles(recoveryWorkspace, ".simbridge-draft.recovered-*.json")
                 .Any(path => File.ReadAllText(path) == unreadableDraft) &&
             File.ReadAllText(rejected) == rejectedContents,
             "Blank startup recovery survives restart and preserves the unreadable draft and original project");
@@ -143,21 +143,20 @@ internal static class ProjectRepositoryChecks
         var restoredFromAnotherLaunch = new WorkflowRepository(secondWorkspace, application);
         Check(restoredFromAnotherLaunch.ProjectPath == jsonWorkflowPath &&
             restoredFromAnotherLaunch.IsJsonWorkflow &&
-            restoredFromAnotherLaunch.RuntimePaths.DataRoot == secondWorkspace,
-            "An explicitly opened JSON workflow restores and resolves files from the workspace");
+            restoredFromAnotherLaunch.ProjectFolder == Path.GetDirectoryName(jsonWorkflowPath),
+            "An explicitly opened JSON workflow restores and resolves files from its own folder");
         var convertedPath = Path.Combine(scratch, "converted", "project.inco");
         jsonRepository.SaveProject(jsonRepository.Get(), convertedPath);
         var reopenedProject = new WorkflowRepository(secondWorkspace, application);
         Check(reopenedProject.ProjectPath == convertedPath && !reopenedProject.IsJsonWorkflow &&
-            reopenedProject.RuntimePaths.DataRoot == Path.GetDirectoryName(convertedPath) &&
+            reopenedProject.ProjectFolder == Path.GetDirectoryName(convertedPath) &&
             reopenedProject.Get().Graph.Connections.Single().TargetNodeId == "output" &&
             File.ReadAllText(jsonWorkflowPath) == jsonWorkflowContent,
             "Saving a JSON workflow as an Inco project uses the new folder and preserves the source");
 
         var defaultWorkspace = Path.Combine(scratch, "default-json-workspace");
-        var defaultWorkflowFolder = Path.Combine(defaultWorkspace, "dataFiles");
-        var defaultWorkflowPath = Path.Combine(defaultWorkflowFolder, "workflow_document.json");
-        Directory.CreateDirectory(defaultWorkflowFolder);
+        var defaultWorkflowPath = Path.Combine(defaultWorkspace, "workflow_document.json");
+        Directory.CreateDirectory(defaultWorkspace);
         File.WriteAllText(defaultWorkflowPath, jsonWorkflowContent);
         var defaultJsonProject = new WorkflowRepository(defaultWorkspace);
         Check(defaultJsonProject.ProjectPath is null && defaultJsonProject.Get().Graph.Nodes.Count == 0,

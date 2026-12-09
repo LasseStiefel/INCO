@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import type { Workflow } from '../src/types';
 
 test('adds missing values from Settings and from an unsaved connector field', async ({ page, request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const getWorkflow = async (): Promise<Workflow> => (await request.get('/api/workflow', { headers })).json();
   const original = await getWorkflow();
-  const settingsKey = 'INCO_TEST_SETTINGS_SETUP';
-  const draftKey = 'INCO_TEST_DRAFT_SETUP';
+  const settingsKey = 'SIMBRIDGE_TEST_SETTINGS_SETUP';
+  const draftKey = 'SIMBRIDGE_TEST_DRAFT_SETUP';
   const workflow: Workflow = {
     ...original,
     components: [{

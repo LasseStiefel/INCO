@@ -1,4 +1,4 @@
-namespace IncoConnector;
+namespace SimBridge;
 
 public static class ConnectorRegistry
 {

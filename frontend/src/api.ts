@@ -1,7 +1,7 @@
 const fragment = new URLSearchParams(location.hash.slice(1));
 const supplied = fragment.get('session');
 if (supplied) {
-  sessionStorage.setItem('inco-session', supplied);
+  sessionStorage.setItem('simbridge-session', supplied);
   history.replaceState(null, '', location.pathname);
 }
 export class ApiError extends Error {
@@ -12,7 +12,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
     method,
     headers: {
       'Content-Type': 'application/json',
-      'X-Inco-Session': sessionStorage.getItem('inco-session') ?? '',
+      'X-SimBridge-Session': sessionStorage.getItem('simbridge-session') ?? '',
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
@@ -31,7 +31,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, signa
 }
 declare global {
   interface Window {
-    incoConfirmClose?: (id: string) => boolean;
+    simbridgeConfirmClose?: (id: string) => boolean;
     chrome?: {
       webview?: {
         postMessage: (message: unknown) => void;

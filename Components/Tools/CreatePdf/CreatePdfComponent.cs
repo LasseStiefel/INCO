@@ -1,12 +1,11 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using PdfSharpCore;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Fonts;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Utils;
+using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Fonts;
+using PdfSharp.Pdf;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class CreatePdfSettings : ConnectorSettings
 {
@@ -17,7 +16,7 @@ public sealed class CreatePdfComponent(ConnectorInstance config) : ConnectorBase
 {
     static CreatePdfComponent()
     {
-        GlobalFontSettings.FontResolver = new FontResolver();
+        GlobalFontSettings.UseWindowsFontsUnderWindows = true;
     }
 
     public override string TypeName => "create_pdf";
@@ -71,9 +70,9 @@ public sealed class CreatePdfComponent(ConnectorInstance config) : ConnectorBase
         const double headerHeight = 28;
         const double rowHeight = 26;
         const double footerHeight = 28;
-        var titleFont = new XFont("Arial", 20, XFontStyle.Bold);
+        var titleFont = new XFont("Arial", 20, XFontStyleEx.Bold);
         var summaryFont = new XFont("Arial", 9);
-        var headerFont = new XFont("Arial", Math.Clamp(8 - columns.Count / 15d, 5, 8), XFontStyle.Bold);
+        var headerFont = new XFont("Arial", Math.Clamp(8 - columns.Count / 15d, 5, 8), XFontStyleEx.Bold);
         var rowFont = new XFont("Arial", Math.Clamp(7 - columns.Count / 20d, 5, 7));
         var border = new XPen(XColor.FromArgb(190, 195, 205), .5);
         var headerFill = new XSolidBrush(XColor.FromArgb(48, 55, 96));

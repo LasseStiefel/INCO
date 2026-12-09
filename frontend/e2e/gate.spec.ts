@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('configure Gate conditions, preview, persist and control downstream execution', async ({ page, request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const document = await (await request.get('/api/workflow', { headers })).json();
   document.components = [
     { id: 'start', name: 'Start', type: 'start', enabled: true, settings: { recurring: false, interval_minutes: 10 } },

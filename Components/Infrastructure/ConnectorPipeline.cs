@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Json.Schema;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed record ConnectorColumnPreview(string Name, string Type, JsonNode? Example, bool Nullable, bool Nested, bool Missing);
 public sealed record ConnectorStagePreview(int RowCount, JsonArray Rows, IReadOnlyList<ConnectorColumnPreview> Columns, string[] Warnings, int WarningCount);

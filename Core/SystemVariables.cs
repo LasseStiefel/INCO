@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public static class SystemVariables
 {

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public enum ComponentCategory { Connector, System, Tool, Advanced }
 

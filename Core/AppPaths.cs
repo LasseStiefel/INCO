@@ -1,25 +1,24 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public static class AppPaths
 {
-    private sealed record ProjectPaths(string DataRoot, string ProjectFolder);
-    private static readonly AsyncLocal<ProjectPaths?> ActiveProject = new();
+    private static readonly AsyncLocal<string?> ActiveProject = new();
 
     public static readonly string WorkspaceDirectory = FindBaseDirectory();
-    public static string BaseDirectory => ActiveProject.Value?.DataRoot ?? WorkspaceDirectory;
-    public static string ProjectDirectory => ActiveProject.Value?.ProjectFolder ?? WorkspaceDirectory;
+    public static string BaseDirectory => ProjectDirectory;
+    public static string ProjectDirectory => ActiveProject.Value ?? WorkspaceDirectory;
 
-    public static IDisposable UseProject(string dataRoot, string projectFolder)
+    public static IDisposable UseProject(string projectFolder)
     {
         var previous = ActiveProject.Value;
-        ActiveProject.Value = new(dataRoot, projectFolder);
+        ActiveProject.Value = projectFolder;
         return new RestoreProject(previous);
     }
 
-    private sealed class RestoreProject(ProjectPaths? previous) : IDisposable
+    private sealed class RestoreProject(string? previous) : IDisposable
     {
         public void Dispose() => ActiveProject.Value = previous;
     }
@@ -38,7 +37,7 @@ public static class AppPaths
     {
         if (string.IsNullOrWhiteSpace(path)) return "";
         var expanded = Environment.ExpandEnvironmentVariables(path);
-        return Path.IsPathRooted(expanded) ? expanded : Path.GetFullPath(Path.Combine(workspace, expanded));
+        return Path.IsPathFullyQualified(expanded) ? expanded : Path.GetFullPath(expanded, workspace);
     }
 
     public static string ResolveProjectFile(string path)
@@ -54,14 +53,14 @@ public static class AppPaths
         return resolved;
     }
 
-    public static string UserDirectory => Environment.GetEnvironmentVariable("INCO_APP_DATA") is { Length: > 0 } directory
+    public static string UserDirectory => Environment.GetEnvironmentVariable("SIMBRIDGE_APP_DATA") is { Length: > 0 } directory
         ? Path.GetFullPath(directory)
         : Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IncoConnector");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SimBridge");
 
     private static string FindBaseDirectory()
     {
-        var workspace = Environment.GetEnvironmentVariable("INCO_WORKSPACE");
+        var workspace = Environment.GetEnvironmentVariable("SIMBRIDGE_WORKSPACE");
         if (!string.IsNullOrWhiteSpace(workspace)) return Path.GetFullPath(workspace);
         return Path.Combine(UserDirectory, "Workspace");
     }

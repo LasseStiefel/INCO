@@ -445,8 +445,22 @@
 
 .editor .empty-canvas {
   width: min(22rem, calc(100% - 2rem));
+  min-width: 0;
   padding: 1rem;
   text-align: center;
+}
+
+.editor .empty-canvas .resolved-file-path {
+  display: block;
+  margin: 0.75rem 0;
+}
+
+.editor .empty-canvas .resolved-file-path code {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: auto;
 }
 
 .editor .empty-icon {

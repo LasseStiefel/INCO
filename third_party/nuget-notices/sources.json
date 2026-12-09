@@ -1,0 +1,178 @@
+{
+  "azure-core": {
+    "packages": [
+      "Azure.Core/1.53.0"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/Azure/azure-sdk-for-net/c94768fafa4dd93eef9f7c90c92522434fcedb32/LICENSE.txt",
+      "NOTICE.txt": "https://raw.githubusercontent.com/Azure/azure-sdk-for-net/c94768fafa4dd93eef9f7c90c92522434fcedb32/NOTICE.txt"
+    }
+  },
+  "azure-identity": {
+    "packages": [
+      "Azure.Identity/1.21.0"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/Azure/azure-sdk-for-net/f7400e4471111bf7f2154834022786119acbdd77/LICENSE.txt",
+      "NOTICE.txt": "https://raw.githubusercontent.com/Azure/azure-sdk-for-net/f7400e4471111bf7f2154834022786119acbdd77/NOTICE.txt"
+    }
+  },
+  "azure-system-client": {
+    "packages": [
+      "System.ClientModel/1.10.0"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/Azure/azure-sdk-for-net/6b41983be6c45a7439db0b25f0c0874d7c867ed9/LICENSE.txt",
+      "NOTICE.txt": "https://raw.githubusercontent.com/Azure/azure-sdk-for-net/6b41983be6c45a7439db0b25f0c0874d7c867ed9/NOTICE.txt"
+    }
+  },
+  "closedxml": {
+    "packages": [
+      "ClosedXML/0.105.1"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/b4ebe47bd3ecebf8480dea7422188d16b35b9d9a/LICENSE"
+    }
+  },
+  "closedxml-parser": {
+    "packages": [
+      "ClosedXML.Parser/2.0.0"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/ClosedXML/ClosedXML.Parser/658973aeedc2fe289e0ccba2bb9959f67692ded5/LICENSE.txt"
+    }
+  },
+  "openxml": {
+    "packages": [
+      "DocumentFormat.OpenXml/3.1.1",
+      "DocumentFormat.OpenXml.Framework/3.1.1"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/f9e6ad7524e22b6b1f932deabc9055201b7870c0/LICENSE",
+      "NOTICE": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/f9e6ad7524e22b6b1f932deabc9055201b7870c0/NOTICE"
+    }
+  },
+  "excelnumberformat": {
+    "packages": [
+      "ExcelNumberFormat/1.1.0"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/andersnm/ExcelNumberFormat/v1.1.0/LICENSE"
+    }
+  },
+  "dotnet": {
+    "packages": [
+      "Microsoft.Bcl.AsyncInterfaces/10.0.3",
+      "Microsoft.Extensions.Configuration.Abstractions/10.0.3",
+      "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.3",
+      "Microsoft.Extensions.Diagnostics.Abstractions/10.0.3",
+      "Microsoft.Extensions.FileProviders.Abstractions/10.0.3",
+      "Microsoft.Extensions.Hosting.Abstractions/10.0.3",
+      "Microsoft.Extensions.Logging.Abstractions/10.0.3",
+      "Microsoft.Extensions.Options/10.0.3",
+      "Microsoft.Extensions.Primitives/10.0.3",
+      "System.Diagnostics.DiagnosticSource/10.0.3",
+      "System.IO.Pipelines/10.0.3",
+      "System.Memory.Data/10.0.3",
+      "System.Text.Encodings.Web/10.0.3",
+      "System.Text.Json/10.0.3"
+    ],
+    "files": {
+      "LICENSE.TXT": "https://raw.githubusercontent.com/dotnet/dotnet/c2435c3e0f46de784341ac3ed62863ce77e117b4/LICENSE.TXT"
+    }
+  },
+  "efcore": {
+    "packages": [
+      "Microsoft.Data.Sqlite.Core/8.0.25"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/dotnet/efcore/ccddb58237acbffdddb7678aad16dd1bf450cac8/LICENSE.txt"
+    }
+  },
+  "msal": {
+    "packages": [
+      "Microsoft.Identity.Client/4.83.1",
+      "Microsoft.Identity.Client.Extensions.Msal/4.83.1"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/AzureAD/microsoft-authentication-library-for-dotnet/d5d7de6b103f0d9dd7bca9bf13cbb9f3da37bc9f/LICENSE",
+      "ThirdPartyNotice.txt": "https://raw.githubusercontent.com/AzureAD/microsoft-authentication-library-for-dotnet/d5d7de6b103f0d9dd7bca9bf13cbb9f3da37bc9f/ThirdPartyNotice.txt"
+    }
+  },
+  "identitymodel": {
+    "packages": [
+      "Microsoft.IdentityModel.Abstractions/8.14.0"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/c8f7d87bcda35557a68f6cb9c55856a2ee733856/LICENSE.txt"
+    }
+  },
+  "npgsql": {
+    "packages": [
+      "Npgsql/8.0.8"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/npgsql/npgsql/43e15ee3ba0fc31e8b3b24c09d5634141c487e40/LICENSE"
+    }
+  },
+  "rbush": {
+    "packages": [
+      "RBush.Signed/4.0.0"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/viceroypenguin/RBush/b8690322abac35d835baa2fdca4a3918ed77a910/LICENSE"
+    }
+  },
+  "sharpziplib": {
+    "packages": [
+      "SharpZipLib/1.4.2"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/icsharpcode/SharpZipLib/33f64eb0f28cdd2b084cb822fcc224c7c5aba553/LICENSE.txt"
+    }
+  },
+  "sixlabors-fonts": {
+    "packages": [
+      "SixLabors.Fonts/1.0.0"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/SixLabors/Fonts/32bef42997adb10268369ca149777f00e4241ce9/LICENSE"
+    }
+  },
+  "pdfsharp": {
+    "packages": [
+      "PDFsharp/6.2.4"
+    ],
+    "files": {
+      "LICENSE": "https://raw.githubusercontent.com/empira/PDFsharp/v6.2.4/LICENSE"
+    }
+  },
+  "aspnetcore": {
+    "packages": [
+      "Microsoft.AspNetCore.App.Runtime.win-x64/10.0.15"
+    ],
+    "files": {
+      "LICENSE.txt": "https://raw.githubusercontent.com/dotnet/aspnetcore/v10.0.15/LICENSE.txt"
+    }
+  },
+  "sqlitepclraw": {
+    "packages": [
+      "SQLitePCLRaw.config.e_sqlite3/3.0.5",
+      "SQLitePCLRaw.core/3.0.5",
+      "SQLitePCLRaw.provider.e_sqlite3/3.0.5"
+    ],
+    "files": {
+      "LICENSE.TXT": "https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/ed046114d5a30534e13294d94d78eb73de896ad4/LICENSE.TXT",
+      "NOTICE.TXT": "https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/ed046114d5a30534e13294d94d78eb73de896ad4/NOTICE.TXT"
+    }
+  },
+  "windowsdesktop": {
+    "packages": [
+      "Microsoft.WindowsDesktop.App.Runtime.win-x64/10.0.15"
+    ],
+    "files": {
+      "wpf-THIRD-PARTY-NOTICES.TXT": "https://raw.githubusercontent.com/dotnet/wpf/v10.0.15/THIRD-PARTY-NOTICES.TXT",
+      "winforms-THIRD-PARTY-NOTICES.TXT": "https://raw.githubusercontent.com/dotnet/winforms/v10.0.15/THIRD-PARTY-NOTICES.TXT"
+    }
+  }
+}

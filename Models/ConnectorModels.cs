@@ -1,4 +1,4 @@
-namespace IncoConnector;
+namespace SimBridge;
 
 public enum FieldKind { Text, Multiline, Integer, Boolean, File, Password }
 public sealed record ConfigField(string Key, string Label, FieldKind Kind, bool Required = false, object? DefaultValue = null, string Placeholder = "", string FileFilter = "All files (*.*)|*.*");

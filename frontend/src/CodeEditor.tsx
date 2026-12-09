@@ -62,7 +62,7 @@ export function CodeEditor({
           const value = style.getPropertyValue(token).trim();
           if (value && context) colors[key] = resolveEditorColor(context, value);
         }
-        const theme = dark ? 'inco-dark' : 'inco-light';
+        const theme = dark ? 'simbridge-dark' : 'simbridge-light';
         monaco.editor.defineTheme(theme, {
           base: dark ? 'vs-dark' : 'vs',
           inherit: true,

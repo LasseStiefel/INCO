@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using System.IO;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public abstract class ConnectorBase
 {

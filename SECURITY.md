@@ -2,7 +2,7 @@
 
 ## Report a vulnerability privately
 
-If you suspect a vulnerability in Inco Connector, use GitHub's [private vulnerability report form](https://github.com/LasseStiefel/INCO/security/advisories/new). If the form is unavailable, open a public issue asking the maintainer for a private reporting channel. Keep the issue to that request and wait for a private channel before sharing technical details.
+Report suspected vulnerabilities in either the development checkout or a published build through the official SimBridge repository's [private vulnerability report form](https://github.com/LasseStiefel/SimBridge/security/advisories/new). If the form is unavailable, open a public issue asking the maintainer for a private reporting channel. Keep the issue to that request and wait for a private channel before sharing technical details.
 
 In the private report, include the app version or commit, the affected connector or feature, the steps you took, and the impact you observed. Use dummy credentials and sample records so the maintainer can investigate without access to your systems.
 

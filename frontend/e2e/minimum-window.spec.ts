@@ -4,7 +4,7 @@ import type { Definition, Workflow } from '../src/types';
 test.use({ viewport: { width: 1000, height: 650 } });
 
 test('connector settings and run errors are reachable at the minimum desktop size', async ({ page, request }, testInfo) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const preferences = await (await request.get('/api/view-preferences', { headers })).json();
   expect((await request.put('/api/view-preferences', { headers, data: { snapToNode: true } })).ok()).toBeTruthy();
   const getWorkflow = async (): Promise<Workflow> => (await request.get('/api/workflow', { headers })).json();
