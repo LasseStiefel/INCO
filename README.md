@@ -35,6 +35,13 @@ Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.
 
 The launcher restores frontend dependencies, builds the UI, and starts the desktop application. Use `.\Start.ps1 -Browser` to run the local API and open the session URL in a browser. Treat that URL as private.
 
+From the repository root in PowerShell run:
+
+```powershell
+.\Publish.ps1
+```
+This builds an executable on you machine.
+
 Use `.\Start.ps1 -Workspace C:\SimBridgeWorkspace` to choose a workspace for drafts and JSON workflows.
 
 ## Project and community
