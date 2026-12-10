@@ -15,6 +15,7 @@ import {
   SunMedium,
   Terminal,
   Settings as SettingsIcon,
+  Trash2,
   Undo2,
   X,
 } from './icons';
@@ -302,26 +303,34 @@ export function App() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (useConfirmation.getState().pending || (event.target instanceof Element && event.target.closest('[role="dialog"]'))) return;
-      const editing = (event.target as HTMLElement).closest(
-        'input, textarea, [contenteditable="true"]',
-      );
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      const target = event.target instanceof Element ? event.target : null;
+      const editing = target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+      const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey ? event.key.toLowerCase() : '';
+      if (shortcut === 's') {
         event.preventDefault();
         if (!running && !busy) void save();
         return;
       }
       if (event.defaultPrevented || editing || running || busy || page !== 'workflow' ||
-          (event.target instanceof Element && event.target.closest('.inspector, .palette, .run-log'))) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+          target?.closest('.inspector, .palette, .run-log')) return;
+      if (shortcut === 'z') {
         event.preventDefault();
         if (event.shiftKey) state.redo();
         else state.undo();
       }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
+      if (shortcut === 'd') {
         event.preventDefault();
         state.duplicate();
       }
-      if (event.key === 'Delete' && state.selected) {
+      if (shortcut === 'c' && state.selectedIds.length && window.getSelection()?.isCollapsed !== false) {
+        event.preventDefault();
+        state.copyNodes();
+      }
+      if (shortcut === 'v' && state.clipboard) {
+        event.preventDefault();
+        state.pasteNodes();
+      }
+      if (event.key === 'Delete' && state.selectedIds.length) {
         event.preventDefault();
         confirmComponentDeletion();
       }
@@ -547,6 +556,15 @@ export function App() {
                   >
                     <Redo2 size={16} />
                   </Button>
+                  {state.selectedIds.length > 1 && <Button
+                    variant="ghost"
+                    size="sm"
+                    title="Delete selected nodes (Delete)"
+                    disabled={running || busy}
+                    onClick={confirmComponentDeletion}
+                  >
+                    <Trash2 size={16} /> Delete {state.selectedIds.length} nodes
+                  </Button>}
                 </>
               )}
               runOutputToggle={runOutputToggle}

@@ -155,6 +155,7 @@ export function useProjectCommands({ running, setBusy, notify }: {
         await load(blank, { path: null, isJsonWorkflow: false });
         notify('New project. Save to choose its file.');
       }
+      useWorkspace.setState({ clipboard: null });
       await client.invalidateQueries({ queryKey: ['project-trust'] });
       await client.cancelQueries({ queryKey: ['run'] });
       client.setQueryData(['run'], null);

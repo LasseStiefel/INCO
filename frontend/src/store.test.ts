@@ -28,6 +28,38 @@ it('Start nodes reject incoming connections while allowing outgoing connections'
   expect(connectionError(document, start.id, target.id)).toBeNull();
 });
 describe('workflow command history', () => {
+  it('pastes independent nodes with only their internal connections and remaps Fiddler sources', () => {
+    const state = useWorkspace.getState();
+    state.add(excel);
+    state.add(excel);
+    state.add({ ...excel, type: 'json_fiddler' });
+    const [external, source, fiddler] = useWorkspace.getState().document!.graph.nodes;
+    state.edit(draft => {
+      draft.components[2].settings.input_paths = [`node:${source.id}`];
+      draft.components[2].settings.append_columns = [{ source_id: source.id }];
+      draft.graph.connections.push(
+        { sourceNodeId: external.id, targetNodeId: fiddler.id },
+        { sourceNodeId: source.id, targetNodeId: fiddler.id, condition: 'has_records' },
+      );
+    });
+    state.selectMany([source.id, fiddler.id]);
+    state.copyNodes();
+    state.pasteNodes();
+    const { document, selectedIds } = useWorkspace.getState();
+    const [, , , pastedSource, pastedFiddler] = document!.graph.nodes;
+    expect(selectedIds).toEqual([pastedSource.id, pastedFiddler.id]);
+    expect(pastedSource.connectorId).not.toBe(source.connectorId);
+    expect(document!.graph.connections).toHaveLength(3);
+    expect(document!.graph.connections[2]).toEqual({
+      sourceNodeId: pastedSource.id, targetNodeId: pastedFiddler.id, condition: 'has_records',
+    });
+    expect(document!.components[4].settings.input_paths).toEqual([`node:${pastedSource.id}`]);
+    expect(document!.components[4].settings.append_columns).toEqual([{ source_id: pastedSource.id }]);
+    state.undo();
+    expect(useWorkspace.getState().document!.graph.nodes).toHaveLength(3);
+    expect(useWorkspace.getState().selectedIds).toEqual([]);
+  });
+
   it('duplicates independent settings and IDs without duplicating edges', () => {
     useWorkspace.getState().add(excel);
     useWorkspace.getState().duplicate();
@@ -40,9 +72,11 @@ describe('workflow command history', () => {
     expect(d.graph.nodes[0].id).not.toBe(d.graph.nodes[1].id);
     expect(d.graph.connections).toEqual([]);
   });
-  it('undo restores deleted nodes, settings and incident connections', () => {
+  it('deletes multiple nodes and restores their settings and connections with one undo', () => {
     useWorkspace.getState().add(excel);
     useWorkspace.getState().add(excel);
+    const ids = useWorkspace.getState().document!.graph.nodes.map(node => node.id);
+    useWorkspace.getState().selectMany(ids);
     useWorkspace
       .getState()
       .edit((d) =>
@@ -57,7 +91,7 @@ describe('workflow command history', () => {
     expect(useWorkspace.getState().document!.graph.connections).toHaveLength(1);
     expect(useWorkspace.getState().document!.components).toHaveLength(2);
     useWorkspace.getState().redo();
-    expect(useWorkspace.getState().document!.components).toHaveLength(1);
+    expect(useWorkspace.getState().document!.components).toHaveLength(0);
   });
   it('allows branches and merges while rejecting duplicates and cycles', () => {
     for (let i = 0; i < 3; i++) useWorkspace.getState().add(excel);

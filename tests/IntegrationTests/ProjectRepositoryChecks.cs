@@ -6,6 +6,8 @@ internal static class ProjectRepositoryChecks
 {
     internal static void Run(string scratch)
     {
+        CheckPersistedTrust(Path.Combine(scratch, "workflow-trust"));
+
         var firstWorkspace = Path.Combine(scratch, "first");
         var secondWorkspace = Path.Combine(scratch, "second");
         var first = new WorkflowRepository(firstWorkspace);
@@ -166,6 +168,45 @@ internal static class ProjectRepositoryChecks
         Check(new WorkflowRepository(firstWorkspace).ProjectPath is null &&
             new WorkflowRepository(firstWorkspace).Get().Graph.Nodes.Count == 0,
             "A new blank project stays blank after restarting");
+    }
+
+    private static void CheckPersistedTrust(string folder)
+    {
+        var application = Path.Combine(folder, "application");
+        var firstWorkspace = Path.Combine(folder, "first");
+        var secondWorkspace = Path.Combine(folder, "second");
+        var path = Path.Combine(folder, "project.inco");
+        var copyPath = Path.Combine(folder, "copy.inco");
+        var first = new WorkflowRepository(firstWorkspace, application);
+        first.SaveProject(first.Get(), path);
+        var second = new WorkflowRepository(secondWorkspace, application);
+        Check(second.TrustState == "trusted", "Another launch restores trust for a newly created workflow");
+
+        var original = File.ReadAllText(path);
+        File.Copy(path, copyPath);
+        second.Open(copyPath);
+        Check(second.TrustState == "pending", "A different path requires its own trust decision");
+        second.SetTrust(false);
+        Check(new WorkflowRepository(secondWorkspace, application).TrustState == "pending",
+            "Choosing Review does not grant trust on the next launch");
+        second.SetTrust(true);
+        Check(new WorkflowRepository(firstWorkspace, application).TrustState == "trusted",
+            "An explicit trust decision survives restarting with the same application data");
+
+        first.Open(path);
+        first.Save(first.Get());
+        first.SaveRequirements("pandas==2.2.3\n");
+        second.Open(path);
+        Check(second.TrustState == "trusted", "Saving a trusted project and its requirements keeps it trusted");
+        File.WriteAllText(path, original);
+        first.Open(path);
+        Check(first.TrustState == "pending", "An externally replaced workflow requires review even with the same project ID");
+        File.AppendAllText(path, "\n");
+        first.SetTrust(true);
+        second.Open(path);
+        Check(second.TrustState == "pending", "Trust applies to the opened contents even if the file changed before approval");
+        second.Open(copyPath);
+        Check(second.TrustState == "trusted", "Approving one workflow preserves the record for another workflow");
     }
 
     private static IncoProject ReadProject(string path) => IncoProject.Parse(File.ReadAllText(path));

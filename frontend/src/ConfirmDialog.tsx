@@ -26,17 +26,20 @@ export const useConfirmation = create<{
 
 export function confirmComponentDeletion() {
   const workspace = useWorkspace.getState();
-  const selected = workspace.selected;
+  const { selected, selectedIds } = workspace;
+  const count = selectedIds.length;
+  if (!count) return;
   const node = workspace.document?.graph.nodes.find((n) => n.id === selected);
   const component = workspace.document?.components.find((c) => c.id === node?.connectorId);
-  if (!component) return;
   useConfirmation.getState().open({
-    title: `Delete node “${component.name}”?`,
-    message:
-      'This removes the node and its connections from the workflow. You can restore it with Undo.',
-    confirmLabel: 'Delete node',
+    title: count > 1 ? `Delete ${count} nodes?` : component ? `Delete node “${component.name}”?` : 'Delete node?',
+    message: count > 1
+      ? 'This removes the selected nodes and their connections. You can restore them with Undo.'
+      : 'This removes the node and its connections from the workflow. You can restore it with Undo.',
+    confirmLabel: count > 1 ? 'Delete nodes' : 'Delete node',
     onConfirm: () => {
-      if (useWorkspace.getState().selected === selected) useWorkspace.getState().remove();
+      const current = useWorkspace.getState();
+      if (current.selectedIds === selectedIds) current.remove();
     },
   });
 }

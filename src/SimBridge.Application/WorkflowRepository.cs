@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace SimBridge.Application;
@@ -11,7 +13,9 @@ public sealed class WorkflowRepository
     private Guid? projectId;
     private string? requirements;
     private readonly string draftPath;
+    private readonly string trustDirectory;
     private string? projectPath;
+    private string? projectFingerprint;
     private bool isJsonWorkflow;
 
     private void CopyExampleInput(WorkflowDocument workflow, string target)
@@ -44,6 +48,7 @@ public sealed class WorkflowRepository
         Directory.CreateDirectory(this.applicationDirectory);
         preferencesPath = Path.Combine(this.applicationDirectory, ".simbridge-project-preferences.json");
         draftPath = Path.Combine(this.applicationDirectory, ".simbridge-draft.json");
+        trustDirectory = Path.Combine(this.applicationDirectory, "trusted-workflows");
         document = restore ? Restore() : new WorkflowDocument();
         trustState = projectPath is null ? "trusted" : "pending";
     }
@@ -77,7 +82,9 @@ public sealed class WorkflowRepository
             if (projectPath is not null)
             {
                 source = projectPath;
-                var project = ReadProject(projectPath, out isJsonWorkflow);
+                var content = File.ReadAllText(projectPath);
+                var project = IncoProject.Parse(content, out isJsonWorkflow);
+                projectFingerprint = Fingerprint(content);
                 SetManifest(project);
                 return project.Workflow;
             }
@@ -111,13 +118,14 @@ public sealed class WorkflowRepository
             SaveLastProjectPath(null);
             document = new WorkflowDocument();
             projectPath = null;
+            projectFingerprint = null;
             trustState = "trusted";
             SetManifest(null);
             isJsonWorkflow = false;
         }
     }
 
-    private string? trustState;
+    private string trustState;
 
     public string ProjectFolder
     {
@@ -159,7 +167,7 @@ public sealed class WorkflowRepository
             {
                 var manifest = ReadCurrentManifest();
                 manifest.Requirements = content;
-                WriteProject(projectPath, manifest);
+                WriteActiveProject(projectPath, manifest);
                 SetManifest(manifest);
             }
             else
@@ -169,11 +177,40 @@ public sealed class WorkflowRepository
             }
         }
     }
-    public string TrustState { get { lock (gate) return trustState ?? (projectPath is null ? "trusted" : "pending"); } }
+    public string TrustState
+    {
+        get
+        {
+            lock (gate)
+            {
+                if (trustState == "pending" && HasSavedTrust()) trustState = "trusted";
+                return trustState;
+            }
+        }
+    }
+
+    private static string Fingerprint(string content) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+
+    private string TrustPath(string path) => Path.Combine(trustDirectory, Fingerprint(path) + ".sha256");
+
+    private bool HasSavedTrust()
+    {
+        if (projectPath is null || projectFingerprint is null) return false;
+        try { return File.ReadAllText(TrustPath(projectPath)) == projectFingerprint; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private void SaveTrust(string path, string fingerprint)
+    {
+        Directory.CreateDirectory(trustDirectory);
+        WriteAtomically(TrustPath(path), fingerprint, overwrite: true);
+    }
 
     private IncoProject ReadCurrentManifest()
     {
-        var manifest = ReadProject(projectPath!, out var jsonWorkflow);
+        var content = File.ReadAllText(projectPath!);
+        if (Fingerprint(content) != projectFingerprint) throw new RevisionConflictException();
+        var manifest = IncoProject.Parse(content, out var jsonWorkflow);
         if (jsonWorkflow || manifest.Workflow.Revision != document.Revision) throw new RevisionConflictException();
         manifest.ProjectId ??= projectId ?? Guid.NewGuid();
         return manifest;
@@ -181,7 +218,12 @@ public sealed class WorkflowRepository
 
     public void SetTrust(bool trusted)
     {
-        lock (gate) trustState = trusted ? "trusted" : "review";
+        lock (gate)
+        {
+            if (trusted && projectPath is not null && projectFingerprint is not null)
+                SaveTrust(projectPath, projectFingerprint);
+            trustState = trusted ? "trusted" : "review";
+        }
     }
 
     public WorkflowDocument Get() { lock (gate) return document.Copy(); }
@@ -198,6 +240,7 @@ public sealed class WorkflowRepository
             SaveLastProjectPath(null);
             document = new WorkflowDocument();
             projectPath = null;
+            projectFingerprint = null;
             trustState = "trusted";
             SetManifest(null);
             requirements = "";
@@ -210,20 +253,19 @@ public sealed class WorkflowRepository
         lock (gate)
         {
             var fullPath = Path.GetFullPath(path);
-            var project = ReadProject(fullPath, out var jsonWorkflow);
+            var content = File.ReadAllText(fullPath);
+            var project = IncoProject.Parse(content, out var jsonWorkflow);
             prepare?.Invoke(project);
             SaveLastProjectPath(fullPath, project.ProjectId);
             document = project.Workflow.Copy();
             projectPath = fullPath;
+            projectFingerprint = Fingerprint(content);
             trustState = "pending";
             SetManifest(project);
             isJsonWorkflow = jsonWorkflow;
             return project;
         }
     }
-
-    private static IncoProject ReadProject(string path, out bool jsonWorkflow) =>
-        IncoProject.Parse(File.ReadAllText(path), out jsonWorkflow);
 
     public SaveResult SaveProject(WorkflowDocument candidate, string path, bool separateCopy = false)
     {
@@ -243,12 +285,14 @@ public sealed class WorkflowRepository
             var (saved, diagnostics) = PrepareSave(candidate);
             if (projectPath is null) CopyExampleInput(saved, folder);
             var manifest = Manifest(saved, sameFile && !separateCopy ? projectId ?? Guid.NewGuid() : Guid.NewGuid());
-            WriteProject(fullPath, manifest, overwrite: !separateCopy);
+            var trusted = !separateCopy && TrustState == "trusted";
+            var fingerprint = WriteProject(fullPath, manifest, overwrite: !separateCopy);
             if (!separateCopy)
             {
                 SaveLastProjectPath(fullPath, manifest.ProjectId);
                 document = saved;
                 projectPath = fullPath;
+                UpdateSavedTrust(fullPath, fingerprint, trusted);
                 SetManifest(manifest);
                 isJsonWorkflow = false;
             }
@@ -266,7 +310,7 @@ public sealed class WorkflowRepository
             else
             {
                 var manifest = Manifest(saved, projectId ?? Guid.NewGuid());
-                WriteProject(projectPath, manifest);
+                WriteActiveProject(projectPath, manifest);
                 SetManifest(manifest);
             }
             document = saved;
@@ -356,13 +400,37 @@ public sealed class WorkflowRepository
         WriteProject(path, draft);
     }
 
-    private static void WriteProject(string path, IncoProject project, bool overwrite = true)
+    private void WriteActiveProject(string path, IncoProject project)
+    {
+        var trusted = TrustState == "trusted";
+        UpdateSavedTrust(path, WriteProject(path, project), trusted);
+    }
+
+    private void UpdateSavedTrust(string path, string fingerprint, bool trusted)
+    {
+        projectFingerprint = fingerprint;
+        if (!trusted) return;
+        try { SaveTrust(path, fingerprint); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Could not update saved workflow trust: {0}", ex.Message);
+        }
+    }
+
+    private static string WriteProject(string path, IncoProject project, bool overwrite = true)
+    {
+        var content = JsonSerializer.Serialize(project, AppPaths.JsonOptions);
+        WriteAtomically(path, content, overwrite);
+        return Fingerprint(content);
+    }
+
+    private static void WriteAtomically(string path, string content, bool overwrite)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(project, AppPaths.JsonOptions));
+            File.WriteAllText(temporary, content);
             File.Move(temporary, path, overwrite);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
