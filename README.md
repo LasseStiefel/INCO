@@ -1,5 +1,5 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/simbridge-dark-mode.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/simbridge.png">
   <img src="docs/assets/simbridge.png" alt="SimBridge" width="640">
 </picture>
 
