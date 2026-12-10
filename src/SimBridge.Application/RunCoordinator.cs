@@ -276,7 +276,8 @@ public sealed class RunCoordinator : IAsyncDisposable
     public void Log(string message) { lock (gate) { logs.Add(message); if (logs.Count > 2000) logs.RemoveAt(0); } }
     public bool IsRunning { get { lock (gate) return cancellation is not null; } }
 
-    public RunSnapshot Start(WorkflowDocument snapshot, string? nodeId = null, Action<long, ConnectorConfigFile>? captureSchemaProposals = null, bool recurring = false)
+    public RunSnapshot Start(WorkflowDocument snapshot, string? nodeId = null, Action<long, ConnectorConfigFile>? captureSchemaProposals = null,
+        bool recurring = false, Action? onRecurringFailure = null)
     {
         lock (gate)
         {
@@ -304,7 +305,11 @@ public sealed class RunCoordinator : IAsyncDisposable
             var started = Get()!;
             execution = Task.Run(async () =>
             {
-                var executor = new FlowExecutor(runtime) { WaitForNodeRetry = WaitForNodeRetryAsync };
+                var executor = new FlowExecutor(runtime)
+                {
+                    RequireSavedConnectorSchema = true,
+                    WaitForNodeRetry = recurring ? null : WaitForNodeRetryAsync
+                };
                 executor.ConnectorPreview += (id, preview, rows) =>
                 {
                     lock (gate) connectorPreviews[id] = new(DateTimeOffset.UtcNow, preview, rows);
@@ -347,6 +352,11 @@ public sealed class RunCoordinator : IAsyncDisposable
                 {
                     status = "failed";
                     lock (gate) AddEvent(new(++sequence, current!.Id, null, null, status, "Could not save input schema proposal: " + ex.Message, DateTimeOffset.UtcNow));
+                }
+                if (recurring && status == "failed")
+                {
+                    try { onRecurringFailure?.Invoke(); }
+                    catch (Exception ex) { Log("Could not disable recurring Start: " + ex.Message); }
                 }
                 lock (gate)
                 {

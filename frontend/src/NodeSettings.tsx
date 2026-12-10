@@ -7,7 +7,7 @@ export function SettingsSection({ title, description, children }: { title: strin
 }
 
 const groups: Record<string, [string, string[]][]> = {
-  start: [['Schedule', ['recurring', 'interval_minutes']]],
+  start: [['Schedule', ['recurring', 'interval_minutes', 'disable_recurring_on_error']]],
   excel: [['Workbook', ['file_path', 'sheet_name']], ['Read options', ['header_row', 'remove_empty_columns']]],
   adx: [['Connection', ['cluster_url', 'database_name']], ['Query', ['query']]],
   sql: [['Query', ['query']]],

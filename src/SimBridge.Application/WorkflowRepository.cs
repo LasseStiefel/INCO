@@ -336,6 +336,21 @@ public sealed class WorkflowRepository
     private static bool SamePath(string path, string? other) => string.Equals(path, other,
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
+    public bool DisableRecurringStartAfterFailure(string nodeId)
+    {
+        lock (gate)
+        {
+            var candidate = document.Copy();
+            var node = candidate.Graph.Nodes.SingleOrDefault(item => item.Id == nodeId);
+            var start = candidate.Components.SingleOrDefault(item => item.Id == node?.ConnectorId && item.Type == "start");
+            if (start is null || ConnectorRegistry.GetDefinition("start").ReadSettings(start.Settings) is not
+                StartSettings { Recurring: true, DisableRecurringOnError: true }) return false;
+            start.Settings["recurring"] = false;
+            Save(candidate);
+            return true;
+        }
+    }
+
     public void CaptureDataCheckerSchemaProposals(long expectedRevision, ConnectorConfigFile config)
     {
         lock (gate)

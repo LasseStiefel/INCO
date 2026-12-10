@@ -20,7 +20,13 @@ public sealed class StartScheduler(WorkflowRepository repository, RunCoordinator
                     if (repository.IsJsonWorkflow || repository.TrustState != "trusted" || repository.Validate(document).Count > 0)
                         document = new WorkflowDocument();
                     schedule.Tick(document, DateTimeOffset.UtcNow, runs.IsRunning,
-                        nodeId => runs.Start(document, nodeId, (_, config) => repository.CaptureDataCheckerSchemaProposals(repository.Get().Revision, config), recurring: true), runs.Log);
+                        nodeId => runs.Start(document, nodeId,
+                            (_, config) => repository.CaptureDataCheckerSchemaProposals(repository.Get().Revision, config),
+                            recurring: true, onRecurringFailure: () =>
+                            {
+                                if (repository.DisableRecurringStartAfterFailure(nodeId))
+                                    runs.Log($"Recurring Start '{nodeId}' was disabled after a run failed.");
+                            }), runs.Log);
                 }
             }
             finally { operations.Release(); }

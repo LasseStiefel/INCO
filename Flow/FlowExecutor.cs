@@ -7,6 +7,7 @@ public sealed class FlowExecutor(ConnectorRuntime runtime)
 {
     private sealed record NodeExecutionResult(bool Active, List<FlowStepResult> Results, WorkflowData Data);
     public sealed record ConnectionResult(string SourceNodeId, string TargetNodeId, string Status, string Message);
+    public bool RequireSavedConnectorSchema { get; init; }
     public Func<string, bool, CancellationToken, Task<(bool Retry, RetrySettings? Settings)>>? WaitForNodeRetry { get; init; }
     public sealed record RetrySettings(ConnectorSettings Connection, ConnectorPipelineSettings? Pipeline, IReadOnlyList<WorkflowNodeAction> Actions);
     public event Action<FlowStepResult>? StepProgress;
@@ -263,14 +264,16 @@ public sealed class FlowExecutor(ConnectorRuntime runtime)
     }
 
     private bool UsesPipeline(ConnectorInstance instance) =>
-        instance.Pipeline is not null || WaitForNodeRetry is not null;
+        instance.Pipeline is not null || RequireSavedConnectorSchema || WaitForNodeRetry is not null;
 
     private async Task<(WorkflowData Data, string Message)> ProcessConnectorOutputAsync(ConnectorInstance instance,
         FlowStep step, JsonArray raw, string nodeId, CancellationToken token)
     {
-        while (instance.Pipeline?.HasSavedSchema() != true && WaitForNodeRetry is not null)
+        while (instance.Pipeline?.HasSavedSchema() != true && (RequireSavedConnectorSchema || WaitForNodeRetry is not null))
         {
             ConnectorPreview?.Invoke(instance.Id, new ConnectorPipelinePreview(), raw);
+            if (WaitForNodeRetry is null)
+                throw new ConnectorStageException($"{instance.Name}: Save a schema on the Validation tab before running on a schedule.");
             StepProgress?.Invoke(new FlowStepResult(step, "waiting",
                 $"Configure {instance.Name} using the latest run data, then save Validation and retry."));
             var retry = await WaitForNodeRetry(nodeId, true, token);
