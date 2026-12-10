@@ -42,18 +42,16 @@ From the repository root in PowerShell run:
 ```
 This builds an executable on you machine.
 
-Use `.\Start.ps1 -Workspace C:\SimBridgeWorkspace` to choose a workspace for drafts and JSON workflows.
-
 ## Project and community
 
 - [Workspaces and data](docs/WORKSPACES_AND_DATA.md) explains project files, paths, and recovery.
 - [Architecture](docs/ARCHITECTURE.md) covers the React frontend, local .NET API, and WebView2 host.
 - [Development](docs/DEVELOPMENT.md) covers local builds, tests, and debugging.
 - [Component standard](docs/COMPONENT_STANDARD.md) covers node implementations and their shared data contract.
-- [Data Checker](docs/DATA_CHECKER.md) covers schema validation.
+<!-- - [Data Checker](docs/DATA_CHECKER.md) covers schema validation. -->
 - [Configuration and security](docs/CONFIGURATION_AND_SECURITY.md) covers credentials, project trust, and the local API.
 - [Operations](docs/OPERATIONS.md) covers local packaging and release handoff.
-- [Contributing](CONTRIBUTING.md) explains how to work on the project.
-- [Security](SECURITY.md) explains how to report a vulnerability privately.
+<!--- [Contributing](CONTRIBUTING.md) explains how to work on the project. -->
+<!--- [Security](SECURITY.md) explains how to report a vulnerability privately. -->
 
 Distributed under the [GNU General Public License, version 3](LICENSE).
