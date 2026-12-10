@@ -7,6 +7,7 @@ public sealed class StartSettings : ConnectorSettings
 {
     [JsonPropertyName("recurring")] public bool Recurring { get; set; }
     [JsonPropertyName("interval_minutes")] public int IntervalMinutes { get; set; } = 10;
+    [JsonPropertyName("disable_recurring_on_error")] public bool DisableRecurringOnError { get; set; }
 }
 
 public sealed class StartConnector(ConnectorInstance config) : ConnectorBase<StartSettings>(config)
@@ -31,7 +32,8 @@ public sealed class StartConnectorDefinition : ConnectorDefinition<StartSettings
     public override IReadOnlyList<ConfigField> Fields { get; } = new[]
     {
         new ConfigField("recurring", "Enable recurring starts", FieldKind.Boolean),
-        new ConfigField("interval_minutes", "Repeat every (minutes, 1–525600)", FieldKind.Integer)
+        new ConfigField("interval_minutes", "Repeat every (minutes, 1–525600)", FieldKind.Integer),
+        new ConfigField("disable_recurring_on_error", "Disable recurring starts after an error", FieldKind.Boolean)
     };
     public override IReadOnlyList<FlowAction> Actions { get; } = new[] { new FlowAction("start_flow", "Start flow") };
     public override ConnectorBase Create(ConnectorInstance instance) => new StartConnector(instance);

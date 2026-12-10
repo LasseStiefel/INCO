@@ -136,6 +136,10 @@ export function App() {
     queryFn: ({ signal }) => api<Workflow>('/workflow', 'GET', undefined, signal),
     refetchInterval: running ? 1000 : false,
   });
+  const failedScheduledRun = run.data?.recurring && run.data.status === 'failed' ? run.data.id : undefined;
+  useEffect(() => {
+    if (failedScheduledRun) void client.invalidateQueries({ queryKey: ['workflow'] });
+  }, [client, failedScheduledRun]);
   useEffect(() => {
     const current = useWorkspace.getState();
     if (

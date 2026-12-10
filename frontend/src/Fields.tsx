@@ -288,7 +288,8 @@ export function Inspector({
         </div>}
         {!pipelineConnector && definition.editorKind !== 'json_fiddler' && fieldGroups(component.type, fields).map(group => (
           <SettingsSection key={group.title} title={group.title} description={component.type === 'debug' && group.title === 'Pause' ? 'Used when the Pause branch action is enabled. A manual breakpoint waits for you to resume instead.' : undefined}>
-            {group.fields.filter(field => !(component.type === 'start' && field.key === 'interval_minutes' && !component.settings.recurring)).map(field => <FieldInput key={field.key} field={field} component={component} disabled={disabled} />)}
+            {group.fields.filter(field => component.type !== 'start' || field.key === 'recurring' || component.settings.recurring)
+              .map(field => <FieldInput key={field.key} field={field} component={component} disabled={disabled} />)}
           </SettingsSection>
         ))}
         {(definition.actions.length > 1 || node.actions.some(a => ['save_json', 'create_pdf'].includes(a.action))) && <h3 className="settings-heading-label">{definition.actions.length > 1 ? 'Actions in execution order' : 'Output'}</h3>}

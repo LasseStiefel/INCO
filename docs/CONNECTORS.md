@@ -47,6 +47,8 @@ Complete the required connection fields to start a run. A connector with unfinis
 
 During a run the connector follows the saved settings and releases a table only after it passes validation. A conversion that cannot produce a table fails the connector and its dependent nodes. **Block entire workflow on error** applies to Validation and defaults to on. Turn it off to let independent branches continue after a validation failure. Use **Preview data** to switch between the saved sample and the latest run. If a node is waiting for retry, select it, edit its settings, and choose **Save and retry node** to continue the run from the failed action.
 
+Scheduled runs record connector errors in run history and finish without waiting for a manual retry. By default, the next recurring trigger starts a fresh run from the Start node. Turn on **Disable recurring starts after an error** in the Start node's Schedule settings to switch recurrence off when its scheduled run fails. To resume the schedule, turn **Enable recurring starts** back on and save.
+
 For Python, define `convert(data)` on Standard to return an array of row objects, or `convert(value)` on Semantics to return one converted value. Use the workspace Python environment. C# runs a statement block with a `return` value using the installed .NET SDK. The variable is `data` on Standard and `value` on Semantics.
 
 ## ◇ Connector notes

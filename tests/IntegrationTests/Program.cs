@@ -375,6 +375,7 @@ var apiFixture = new WorkflowDocument
     }
 };
 var fixtureRepository = new WorkflowRepository();
+if (!args.Contains("--serve")) await StartTriggerChecks.RunAfterFailure(apiFixture, workbook, scratch);
 if (args.Contains("--serve"))
     fixtureRepository.SaveProject(apiFixture, Path.Combine(scratch, "fixture.inco"), separateCopy: true);
 var fixturePath = Path.Combine(scratch, args.Contains("--serve") ? "fixture.inco" : "import-fixture.json");
