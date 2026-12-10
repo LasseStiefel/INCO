@@ -1,7 +1,6 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/simbridge.png">
-  <img src="docs/assets/simbridge.png" alt="SimBridge" width="640">
-</picture>
+<p align="center">
+<img src="docs/assets/simbridge.png" alt="SimBridge" width="640">
+</p>
 
 # SimBridge
 
@@ -11,7 +10,11 @@
 
 ## Get started
 
-This is the SimBridge source repository. Tagged Windows releases are available from the [SimBridge releases page](https://github.com/LasseStiefel/SimBridge/releases).
+1. Download the Windows x64 setup from [Releases](https://github.com/LasseStiefel/SimBridge/releases), then launch **SimBridge** from the Start menu. Setup includes .NET and checks for WebView2.
+2. Download an example project from [examples](https://github.com/LasseStiefel/SimBridge/tree/main/examples). Open the `.inco` file in the project folder from SimBridge, select `Trust Workflow`  and get familiar with the application.
+3. Save your own workflow as an `.inco` project. Relative file paths resolve beside the project file. The project embeds its Python requirements, and Python uses a project-local `.venv`.
+
+The first Windows installer is **unsigned**. Windows may show a SmartScreen warning or block installation under stricter device policies. 
 
 ### Download and run on Windows x64
 
