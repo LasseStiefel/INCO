@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class PythonConnector(ConnectorInstance config) : ConnectorBase<PythonSettings>(config)
 {

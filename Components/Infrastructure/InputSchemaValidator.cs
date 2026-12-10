@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Json.Schema;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public static class InputSchemaValidator
 {

@@ -16,7 +16,7 @@ test('workflow tables stay in memory until an explicit Save Data node', async ({
   await page.getByRole('button', { name: 'Start flow from Start', exact: true }).press('Enter');
   await expect(source.locator('.live-status')).toHaveText('completed');
   await expect(save.locator('.live-status')).toHaveText('completed');
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const preview = await (await request.get('/api/data/content?name=orders.json', { headers })).json();
   expect(preview.table).toEqual([{ Order: 'A123' }]);
   await page.screenshot({ path: 'test-results/memory-flow-completed.png', fullPage: true });

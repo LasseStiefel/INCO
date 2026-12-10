@@ -15,6 +15,7 @@ import {
   SunMedium,
   Terminal,
   Settings as SettingsIcon,
+  Trash2,
   Undo2,
   X,
 } from './icons';
@@ -92,7 +93,7 @@ export function App() {
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    document.documentElement.style.setProperty('--inco-ui-scale', String((appearance.data?.scale ?? 100) / 100));
+    document.documentElement.style.setProperty('--simbridge-ui-scale', String((appearance.data?.scale ?? 100) / 100));
   }, [appearance.data?.scale]);
   const recent = useQuery({ queryKey: ['recent-projects'],
     queryFn: () => api<{ path: string; name: string; folder: string }[]>('/project/recent') });
@@ -146,14 +147,14 @@ export function App() {
   }, [workflow.data, state.load]);
   const discardDraft = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
-    window.incoConfirmClose = id => {
+    window.simbridgeConfirmClose = id => {
       if (!useWorkspace.getState().dirty) {
         void persistLayout().then(() => window.chrome?.webview?.postMessage({ type: 'closeConfirmation', id, discard: true }));
         return true;
       }
       void chooseProjectAction({
         title: 'Unsaved changes',
-        message: 'Discard unsaved workflow changes and close Inco Connector?',
+        message: 'Discard unsaved workflow changes and close SimBridge?',
         confirmLabel: 'Discard and close',
         variant: 'destructive',
       }).then(async choice => {
@@ -171,7 +172,7 @@ export function App() {
     };
     window.addEventListener('beforeunload', handler);
     return () => {
-      delete window.incoConfirmClose;
+      delete window.simbridgeConfirmClose;
       window.removeEventListener('beforeunload', handler);
     };
   }, [persistLayout]);
@@ -227,7 +228,7 @@ export function App() {
   discardDraft.current = draft.discard;
   const projectName = projectPath?.split(/[\\/]/).pop() || state.document?.name || 'Untitled workflow';
   useEffect(() => {
-    document.title = projectName + ' · Inco Connector';
+    document.title = projectName + ' · SimBridge';
   }, [projectName]);
   const trust = useQuery({
     queryKey: ['project-trust'],
@@ -302,26 +303,34 @@ export function App() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (useConfirmation.getState().pending || (event.target instanceof Element && event.target.closest('[role="dialog"]'))) return;
-      const editing = (event.target as HTMLElement).closest(
-        'input, textarea, [contenteditable="true"]',
-      );
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      const target = event.target instanceof Element ? event.target : null;
+      const editing = target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+      const shortcut = (event.ctrlKey || event.metaKey) && !event.altKey ? event.key.toLowerCase() : '';
+      if (shortcut === 's') {
         event.preventDefault();
         if (!running && !busy) void save();
         return;
       }
       if (event.defaultPrevented || editing || running || busy || page !== 'workflow' ||
-          (event.target instanceof Element && event.target.closest('.inspector, .palette, .run-log'))) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+          target?.closest('.inspector, .palette, .run-log')) return;
+      if (shortcut === 'z') {
         event.preventDefault();
         if (event.shiftKey) state.redo();
         else state.undo();
       }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
+      if (shortcut === 'd') {
         event.preventDefault();
         state.duplicate();
       }
-      if (event.key === 'Delete' && state.selected) {
+      if (shortcut === 'c' && state.selectedIds.length && window.getSelection()?.isCollapsed !== false) {
+        event.preventDefault();
+        state.copyNodes();
+      }
+      if (shortcut === 'v' && state.clipboard) {
+        event.preventDefault();
+        state.pasteNodes();
+      }
+      if (event.key === 'Delete' && state.selectedIds.length) {
         event.preventDefault();
         confirmComponentDeletion();
       }
@@ -357,7 +366,7 @@ export function App() {
     return (
       <div className="startup">
         <LoaderCircle className="spin" />
-        <p>Opening Inco…</p>
+        <p>Opening SimBridge…</p>
       </div>
     );
   const themeToggle = (
@@ -401,11 +410,11 @@ export function App() {
   return (
     <div className={`app ${darkMode ? 'dark' : 'light'}`}>
       <nav className="app-navigation" aria-label="Main navigation">
-        <div className="app-brand" title="Inco Connector">
-          <span className="app-brand-mark" aria-hidden="true">
-            <GitBranch size={16} />
-          </span>
-          <span>Inco Connector</span>
+        <div className="app-brand">
+          <img
+            src={darkMode ? '/simbridge-logo-light.png' : '/simbridge-logo-dark.png'}
+            alt="SimBridge"
+          />
         </div>
         <div className="app-navigation-items">
           {(
@@ -428,10 +437,6 @@ export function App() {
               <span>{item.label}</span>
             </Button>
           ))}
-        </div>
-        <div className="app-local">
-          <i className="status-dot completed" />
-          Local project
         </div>
       </nav>
       <main>
@@ -485,7 +490,7 @@ export function App() {
             )}
           </div>
         </header>
-        {page !== 'workflow' && page !== 'settings' && (
+        {page === 'logs' && (
           <div className="workspace-toolbar">
             <span className="workspace-name">{page.charAt(0).toUpperCase() + page.slice(1)}</span>
             {runOutputToggle}
@@ -522,7 +527,6 @@ export function App() {
               run={run.data}
               startSchedule={startSchedule.data}
               onRun={start}
-              onExample={() => void switchProject(undefined, true)}
               onSaveConnector={saveConnector}
               onRetryNode={(nodeId) => saveRetryNode(nodeId, true)}
               saving={busy}
@@ -552,27 +556,36 @@ export function App() {
                   >
                     <Redo2 size={16} />
                   </Button>
+                  {state.selectedIds.length > 1 && <Button
+                    variant="ghost"
+                    size="sm"
+                    title="Delete selected nodes (Delete)"
+                    disabled={running || busy}
+                    onClick={confirmComponentDeletion}
+                  >
+                    <Trash2 size={16} /> Delete {state.selectedIds.length} nodes
+                  </Button>}
                 </>
               )}
               runOutputToggle={runOutputToggle}
             />
           </div>
-          {visited.includes('data') && <div hidden={page !== 'data'} className="retained-page"><DataExplorer key={JSON.stringify([projectPath, dataLocation.data?.path])} /></div>}
+          {visited.includes('data') && <div hidden={page !== 'data'} className="retained-page"><DataExplorer key={JSON.stringify([projectPath, dataLocation.data?.path])} folder={dataLocation.data?.path} saved={Boolean(projectPath)} /></div>}
           {page === 'logs' && <RunLog run={run.data} onSelectNode={selectFailedNode} onHistorySettings={openHistorySettings} />}
-          {visited.includes('settings') && <div hidden={page !== 'settings'} className="retained-page"><Settings section={settingsSection} setSection={setSettingsSection} reviewMode={trust.data?.state === 'review' || trust.data?.state === 'pending'} onTrust={() => void changeTrust(true)} headerAction={runOutputToggle} onResetLayout={() => {
+          {visited.includes('settings') && <div hidden={page !== 'settings'} className="retained-page"><Settings section={settingsSection} setSection={setSettingsSection} reviewMode={trust.data?.state === 'review' || trust.data?.state === 'pending'} onTrust={() => void changeTrust(true)} onResetLayout={() => {
             changeLayout(() => defaultLayout);
             window.chrome?.webview?.postMessage({ type: 'resetWindowLayout' });
           }} /></div>}
         </div>
         {showLogs && page !== 'logs' && <RunLog run={run.data} compact onSelectNode={selectFailedNode} />}
         <footer className="statusbar">
-          <span>
+          {(run.error || waitingForRetry || running || run.data?.status === 'failed' || run.data?.status === 'completed') && <span>
             <i className={'status-dot ' + (running ? 'running' : 'completed')} />
-            {run.error ? 'Runtime disconnected' : waitingForRetry ? 'Waiting for retry' : running ? 'Running' : run.data?.status === 'failed' ? 'Failed' : run.data?.status === 'completed' ? 'Completed' : 'Ready'}
-          </span>
-          <span>
+            {run.error ? 'Runtime disconnected' : waitingForRetry ? 'Waiting for retry' : running ? 'Running' : run.data?.status === 'failed' ? 'Failed' : 'Completed'}
+          </span>}
+          <span style={{ marginInlineStart: 'auto' }}>
             Revision {state.document.revision} · {state.document.graph.nodes.length} nodes
-            <span className="statusbar-divider">|</span>Inco Connector
+            <span className="statusbar-divider">|</span>SimBridge
           </span>
         </footer>
       </main>

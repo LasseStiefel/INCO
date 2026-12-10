@@ -1,13 +1,13 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using IncoConnector;
+using SimBridge;
 
 internal static class CreatePdfChecks
 {
     public static async Task Run()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "inco-pdf-check-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(Path.GetTempPath(), "simbridge-pdf-check-" + Guid.NewGuid().ToString("N"));
         var destination = Path.Combine(folder, "report.pdf");
         var settings = new CreatePdfSettings { Title = "Integration report" };
         var connector = new CreatePdfComponent(new ConnectorInstance

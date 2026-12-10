@@ -1,6 +1,6 @@
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Button } from '@/components/ui/button';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Database, GitBranch, KeyRound, SunMedium, Terminal, Settings as SettingsIcon } from './icons';
 import { PythonEnvironment } from './PythonEnvironment';
 import { SystemVariables } from './SystemVariables';
@@ -54,7 +54,7 @@ function RunHistoryPreferences() {
   });
   const clear = useMutation({ mutationFn: () => api('/runs/history', 'DELETE'), onSuccess: refresh });
   return <div className="preferences-card">
-    <p>Inco keeps the last 20 finished runs on this computer. Optional record previews expire when you close the app.</p>
+    <p>SimBridge keeps the last 20 finished runs on this computer. Optional record previews expire when you close the app.</p>
     <label className="check-row"><input type="checkbox" checked={history.data?.keepRecordPreviews ?? false}
       disabled={!history.data || save.isPending} onChange={event => save.mutate(event.target.checked)} />
       Keep record previews for this session
@@ -78,11 +78,12 @@ function About() {
   const [manualCopy, setManualCopy] = useState('');
   const data = diagnostics.data;
   const details = data ? [
-    'Inco Connector ' + data.version, 'Workspace ' + data.workspace, 'Runtime ' + data.runtime, data.os,
+    'SimBridge ' + data.version, 'Workspace ' + data.workspace, 'Runtime ' + data.runtime, data.os,
     'Project Python ' + (data.pythonAvailable ? 'installed' : 'unavailable'),
     'Workflow ' + (data.workflowRunning ? 'running' : 'idle'),
   ].join('\n') : '';
   return <div className="preferences-card">
+    <div><strong>Application updates</strong><p>Install the first signed version manually to enable automatic updates. Download the installer from the <a href="https://github.com/LasseStiefel/SimBridge/releases" target="_blank" rel="noopener noreferrer">SimBridge releases page on GitHub</a>.</p></div>
     {details && <pre className="resolved-file-path" style={{ whiteSpace: 'pre-wrap' }}>{details}</pre>}
     {diagnostics.error && <p role="alert">{diagnostics.error.message}</p>}
     <div><Button variant="outline" disabled={!details} onClick={async () => {
@@ -125,7 +126,7 @@ function EditorPreferences() {
   const disabled = !preferences.data || save.isPending;
   return <div className="preferences-card">
     <h3>Canvas</h3>
-    <label className="check-row"><input type="checkbox" checked={preferences.data?.snapToGrid ?? false} disabled={disabled}
+    <label className="check-row"><input type="checkbox" checked={preferences.data?.snapToGrid ?? true} disabled={disabled}
       onChange={event => save.mutate({ snapToGrid: event.target.checked })} />Snap nodes to grid</label>
     <p>Aligns node positions to the grid when you drag them.</p>
     <label className="check-row"><input type="checkbox" checked={preferences.data?.snapToNode ?? true} disabled={disabled}
@@ -144,7 +145,7 @@ function StartupChoice() {
     onSuccess: value => client.setQueryData(['startup-choice'], value),
   });
   return <div className="preferences-card"><label className="settings-row">
-    <span><strong>When Inco opens</strong><small>Choose what appears on startup.</small></span>
+    <span><strong>When SimBridge opens</strong><small>Choose what appears on startup.</small></span>
     <NativeSelect value={startup.data?.choice ?? 'reopen'} disabled={!startup.data || save.isPending}
       onChange={event => save.mutate(event.target.value)}>
       <NativeSelectOption value="reopen">Reopen last project</NativeSelectOption>
@@ -185,12 +186,11 @@ function ConnectorWindowPreference() {
 
 export type SettingsSectionId = (typeof sections)[number]['id'];
 
-export function Settings({ section, setSection, reviewMode, onTrust, headerAction, onResetLayout }: {
+export function Settings({ section, setSection, reviewMode, onTrust, onResetLayout }: {
   section: SettingsSectionId;
   setSection: (section: SettingsSectionId) => void;
   reviewMode?: boolean;
   onTrust?: () => void;
-  headerAction?: ReactNode;
   onResetLayout: () => void;
 }) {
   const selected = sections.find((item) => item.id === section)!;
@@ -198,7 +198,7 @@ export function Settings({ section, setSection, reviewMode, onTrust, headerActio
 
   return (
     <section className="settings-page">
-      <header className="settings-heading"><h1>Settings</h1>{headerAction}</header>
+      <header className="settings-heading"><h1>Settings</h1></header>
       {reviewMode && <div role="alert" className="settings-trust-notice">
         <div><strong>Workflow in review mode</strong><p>Trust this workflow to allow runs, scripts, and external connections.</p></div>
         <Button variant="destructive" onClick={onTrust}>Trust workflow</Button>

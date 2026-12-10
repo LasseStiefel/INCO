@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Core/*.cs;../../Models/*.cs;../../Components/**/*.cs;../../Flow/*.cs;../../Persistence/*.cs" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <ProjectReference Include="../../third_party/json-everything/JsonSchema/JsonSchema.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="8.0.25" />
+    <PackageReference Include="Npgsql" Version="8.0.8" />
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+    <PackageReference Include="System.Data.Odbc" Version="8.0.0" GeneratePathProperty="true" />
+    <Content Include="$(PkgSystem_Data_Odbc)/LICENSE.TXT;$(PkgSystem_Data_Odbc)/THIRD-PARTY-NOTICES.TXT"
+             Link="licenses/System.Data.Odbc/%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 public sealed class ReadDataConnector(ConnectorInstance config) : ConnectorBase<ReadDataSettings>(config)
 {

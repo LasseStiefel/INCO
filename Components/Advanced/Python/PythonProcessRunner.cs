@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 internal static class PythonProcessRunner
 {

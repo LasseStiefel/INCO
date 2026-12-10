@@ -62,7 +62,7 @@ export function useDraftRecovery({ document, dirty, projectPath, ready, running,
     if (useWorkspace.getState().dirty) { notify('Save or discard your current changes before recovering a draft.'); return; }
     if (draft.path !== projectPath && !await switchProject(draft.path ?? undefined)) return;
     recoveredId.current = draft.id;
-    useWorkspace.setState({ document: draft.document, dirty: true, selected: null, past: [], future: [] });
+    useWorkspace.setState({ document: draft.document, dirty: true, selected: null, selectedIds: [], clipboard: null, past: [], future: [] });
     notify('Unsaved draft recovered. Save when you are ready to update the project.');
   };
 

@@ -62,7 +62,7 @@ if (-not $Unsigned) {
 
 $output = [System.IO.Path]::GetFullPath($OutputPath)
 $stageRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
-$stage = Join-Path $stageRoot ('inco-installer-build-' + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $stageRoot ('simbridge-installer-build-' + [guid]::NewGuid().ToString('N'))
 $publish = Join-Path $stage 'app'
 $compileOutput = Join-Path $stage 'installer'
 New-Item -ItemType Directory -Path $stage, $compileOutput | Out-Null
@@ -80,10 +80,16 @@ try {
     }
 
     & (Join-Path $PSScriptRoot 'Publish.ps1') -OutputPath $publish -SelfContained -Version $Version
-    $app = Join-Path $publish 'IncoConnector.Desktop.exe'
+    $app = Join-Path $publish 'SimBridge.Desktop.exe'
     if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { throw 'The desktop executable was not published.' }
 
-    $name = "IncoConnector-$Version-win-x64-setup"
+    $installerNotices = Join-Path $publish 'licenses\installer'
+    New-Item -ItemType Directory -Path $installerNotices | Out-Null
+    $compilerLicense = Join-Path (Split-Path -Parent $compiler) 'license.txt'
+    Copy-Item -LiteralPath $compilerLicense -Destination (Join-Path $installerNotices 'Inno-Setup-LICENSE.txt')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'installer\WebView2-Bootstrapper.txt') -Destination $installerNotices
+
+    $name = "SimBridge-$Version-win-x64-setup"
     if ($Unsigned) { $name += '-unsigned' }
     $compilerArguments = @("/DAppVersion=$Version", "/DPublishDir=$publish", "/DBootstrapper=$bootstrapper",
         "/O$compileOutput", "/F$name", '/Qp')
@@ -96,7 +102,7 @@ try {
             $signTool, $CertificateThumbprint, $TimestampUrl.AbsoluteUri
         $compilerArguments += @('/DSignRelease', "/DSignedUninstallerDir=$stage", "/Srelease=$signCommand")
     }
-    & $compiler @compilerArguments (Join-Path $PSScriptRoot 'installer\IncoConnector.iss')
+    & $compiler @compilerArguments (Join-Path $PSScriptRoot 'installer\SimBridge.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
     $artifact = Join-Path $compileOutput "$name.exe"
     if (-not $Unsigned) { Confirm-Signature $artifact $CertificateThumbprint }
@@ -107,7 +113,7 @@ try {
 } finally {
     $resolvedStage = [System.IO.Path]::GetFullPath($stage)
     if ((Split-Path $resolvedStage -Parent) -eq $stageRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar) -and
-        (Split-Path $resolvedStage -Leaf) -like 'inco-installer-build-*' -and
+        (Split-Path $resolvedStage -Leaf) -like 'simbridge-installer-build-*' -and
         (Test-Path -LiteralPath $resolvedStage -PathType Container)) {
         Remove-Item -LiteralPath $resolvedStage -Recurse -Force
     }

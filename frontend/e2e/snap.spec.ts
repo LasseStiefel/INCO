@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('view snapping can be turned off while node selection remains available', async ({ page, request, browser, baseURL }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   expect((await request.put('/api/view-preferences', { headers, data: { snapToNode: true, snapToGrid: false } })).ok()).toBeTruthy();
   const document = await (await request.get('/api/workflow', { headers })).json();
   document.components = [

@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using IncoConnector;
+using SimBridge;
 
 internal static class ConnectorPipelineChecks
 {
@@ -32,10 +32,16 @@ internal static class ConnectorPipelineChecks
         Check(standard.Preview.Paths.Contains("/0/Response/Row") && standard.Preview.Standard!.Columns.Single(column => column.Name == "Weight").Nested &&
             standard.Preview.Raw is { } raw && !raw.Contains("SHOP_ORDER") && result.Table!.Count == 1,
             "The path is selectable, objects are visible before conversion, and the raw remainder stays outside the table.");
-        settings.Validation.AdvancedSchema = """{"properties":{"table":{"items":{"properties":{"Quantity":{"minimum":10}}}}}}""";
+        settings.Validation.AdvancedSchema = """
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$defs": { "minimum/quantity": { "minimum": 10 } },
+                "properties": { "table": { "items": { "properties": { "Quantity": { "$ref": "#/$defs/minimum~1quantity" } } } } }
+            }
+            """;
         result = await ConnectorPipeline.EvaluateAsync("api", input, settings, 4, default);
         Check(result.Table is null && result.Preview.ValidationError?.Contains("Row 2, column 'Quantity'") == true,
-            $"The schema error identifies the row and column. {result.Preview.ValidationError}");
+            $"A Draft 2020-12 schema resolves an escaped reference and identifies the failing row and column. {result.Preview.ValidationError}");
 
         var failures = new ConnectorPipelineSettings
         {

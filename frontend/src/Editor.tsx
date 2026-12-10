@@ -215,7 +215,6 @@ type EditorProps = {
   run?: Run | null;
   startSchedule?: Record<string, string>;
   onRun: (id?: string) => void;
-  onExample: () => void;
   onSaveConnector: (component: Component) => Promise<void>;
   onRetryNode: (nodeId: string) => Promise<void>;
   saving: boolean;
@@ -242,7 +241,6 @@ function Canvas({
   run,
   startSchedule,
   onRun,
-  onExample,
   onSaveConnector,
   onRetryNode,
   saving,
@@ -253,9 +251,8 @@ function Canvas({
   toolbarActions,
   runOutputToggle,
 }: EditorProps) {
-  const [blankCanvas, setBlankCanvas] = useState(false);
   const workspace = useQuery({ queryKey: ['workspace'], queryFn: () => api<{ path: string }>('/workspace') });
-  const { document, selected, select, edit, add, checkpoint } = useWorkspace();
+  const { document, selected, selectedIds, select, selectMany, edit, add, checkpoint } = useWorkspace();
   const [search, setSearch] = useState('');
   const [palette, setPalette] = useState(() => !window.matchMedia('(max-width: 600px)').matches);
   const paletteToggle = useRef<HTMLButtonElement>(null);
@@ -276,7 +273,7 @@ function Canvas({
   const paletteDrag = useRef<{ x: number; width: number } | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [previousSnapMode] = useState(() => {
-    try { return window.localStorage.getItem('inco-snap-to-node') !== 'false'; }
+    try { return window.localStorage.getItem('simbridge-snap-to-node') !== 'false'; }
     catch { return true; }
   });
   const queryClient = useQueryClient();
@@ -298,14 +295,14 @@ function Canvas({
     onSuccess: preferences => {
       queryClient.setQueryData(['view-preferences'], preferences);
       try {
-        if (preferences.snapToNode !== null) window.localStorage.setItem('inco-snap-to-node', String(preferences.snapToNode));
+        if (preferences.snapToNode !== null) window.localStorage.setItem('simbridge-snap-to-node', String(preferences.snapToNode));
       }
       catch { /* The workspace preference was already saved. */ }
     },
     onError: error => notify(`Could not save snap mode. ${error.message}`),
   });
   const snapToNode = viewPreferences.data?.snapToNode ?? previousSnapMode;
-  const snapToGrid = viewPreferences.data?.snapToGrid ?? false;
+  const snapToGrid = viewPreferences.data?.snapToGrid ?? true;
   const setInspectorWidth = (width: number | ((current: number) => number)) => onPanelWidth('inspectorWidth', width);
   const [settingsNodeId, setSettingsNodeId] = useState<string | null>(null);
   const [measurements, setMeasurements] = useState<
@@ -489,7 +486,7 @@ function Canvas({
         type: 'component',
         position: { x: model.x, y: model.y },
         measured: measurements[model.id],
-        selected: selected === model.id,
+        selected: selectedIds.includes(model.id),
         data: {
           component, definition, model, running, onRun: () => onRun(model.id),
           onStop,
@@ -633,7 +630,7 @@ function Canvas({
                   disabled={running}
                   draggable={!running}
                   onDragStart={(e) =>
-                    e.dataTransfer.setData('application/inco-component', definition.type)
+                    e.dataTransfer.setData('application/simbridge-component', definition.type)
                   }
                   onClick={() => add(definition, position())}
                 >
@@ -660,7 +657,7 @@ function Canvas({
         onDrop={(e) => {
           e.preventDefault();
           const definition = catalog.find(
-            (c) => c.type === e.dataTransfer.getData('application/inco-component'),
+            (c) => c.type === e.dataTransfer.getData('application/simbridge-component'),
           );
           if (definition && !running)
             add(definition, screenToFlowPosition({ x: e.clientX, y: e.clientY }));
@@ -688,12 +685,13 @@ function Canvas({
               strokeDasharray: status === 'skipped' || status === 'blocked' ? '5 5' : undefined },
           }); })}
           nodeTypes={nodeTypes}
-          onNodeClick={(_, node) => {
-            select(node.id);
+          onNodeClick={(event, node) => {
+            if (!event.shiftKey) select(node.id);
             setSelectedEdge(null);
             setSettingsNodeId(null);
           }}
-          onNodeDoubleClick={(_, node) => {
+          onNodeDoubleClick={(event, node) => {
+            if (event.shiftKey) return;
             select(node.id);
             setSelectedEdge(null);
             setSettingsNodeId(node.id);
@@ -708,6 +706,16 @@ function Canvas({
           }}
           onNodeDragStart={() => checkpoint()}
           onNodesChange={(changes) => {
+            const selections = changes.filter(change => change.type === 'select');
+            if (selections.length) {
+              const next = new Set(useWorkspace.getState().selectedIds);
+              for (const change of selections) {
+                if (change.selected) next.add(change.id);
+                else next.delete(change.id);
+              }
+              selectMany(next);
+              setSelectedEdge(null);
+            }
             const dimensions = changes.filter((c) => c.type === 'dimensions' && c.dimensions);
             if (dimensions.length)
               setMeasurements((previous) => {
@@ -787,15 +795,13 @@ function Canvas({
               <Boxes size={32} />
             </div>
             <h2>Build your workflow</h2>
-            {!blankCanvas ? <>
-              <p>Run a three-step example with sample orders, or start with a blank workflow.</p>
-              {workspace.data?.path && <small className="resolved-file-path">Workspace <code>{workspace.data.path}</code></small>}
-              <div className="button-row">
-                <Button type="button" disabled={saving || running} onClick={onExample}>Try an example</Button>
-                <Button type="button" variant="outline" onClick={() => setBlankCanvas(true)}>Blank workflow</Button>
-              </div>
-            </> : <>
-            <p>Add a Start node, then connect it to the steps you want to run.</p>
+            <p>Connect your workflow steps to a Start node.</p>
+            {workspace.data?.path && (
+              <small className="resolved-file-path">
+                Workspace
+                <code title={workspace.data.path}>{workspace.data.path}</code>
+              </small>
+            )}
             <Button
               type="button"
               disabled={running || !catalog.some(component => component.type === 'start')}
@@ -805,7 +811,7 @@ function Canvas({
               }}
             >
               <Plus size={15} /> Add Start node
-            </Button></>}
+            </Button>
           </div>
         )}
         {selectedEdge && (

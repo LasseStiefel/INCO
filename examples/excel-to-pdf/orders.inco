@@ -1,0 +1,152 @@
+{
+  "FormatVersion": 1,
+  "ProjectId": "e6ebac8a-11eb-49cf-9a4f-4fec4692c207",
+  "Workflow": {
+    "Version": 1,
+    "Revision": 1,
+    "Name": "Excel orders report",
+    "Components": [
+      {
+        "Id": "start-1",
+        "Name": "Start",
+        "Type": "start",
+        "Enabled": true,
+        "LastUpdate": "Never",
+        "Settings": {
+          "recurring": false,
+          "interval_minutes": 10
+        },
+        "Pipeline": null
+      },
+      {
+        "Id": "excel-1",
+        "Name": "Orders",
+        "Type": "excel",
+        "Enabled": true,
+        "LastUpdate": "Never",
+        "Settings": {
+          "file_path": "orders.xlsx",
+          "sheet_name": "Orders",
+          "header_row": 1,
+          "remove_empty_columns": false,
+          "read_timeout_seconds": 60
+        },
+        "Pipeline": {
+          "SavedThrough": 4,
+          "Structure": {
+            "Model": "table",
+            "Path": "",
+            "KeepRaw": false,
+            "FillMissing": false,
+            "DropAllNull": false,
+            "DropColumns": [],
+            "Language": "",
+            "Script": ""
+          },
+          "Types": {},
+          "Semantics": [],
+          "Validation": {
+            "BlockWorkflow": true,
+            "MinimumRows": null,
+            "Columns": [
+              {
+                "Name": "Order",
+                "Type": "string",
+                "Nullable": false
+              },
+              {
+                "Name": "Item",
+                "Type": "string",
+                "Nullable": false
+              },
+              {
+                "Name": "Quantity",
+                "Type": "integer",
+                "Nullable": false
+              }
+            ],
+            "Schema": "{\"type\": \"object\", \"properties\": {\"table\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"Order\": {\"type\": \"string\"}, \"Item\": {\"type\": \"string\"}, \"Quantity\": {\"type\": \"integer\"}}, \"required\": [\"Order\", \"Item\", \"Quantity\"], \"additionalProperties\": false}}}, \"required\": [\"table\"], \"additionalProperties\": false}",
+            "AdvancedSchema": null
+          }
+        }
+      },
+      {
+        "Id": "pdf-1",
+        "Name": "Create orders report",
+        "Type": "create_pdf",
+        "Enabled": true,
+        "LastUpdate": "Never",
+        "Settings": {
+          "title": "Orders report"
+        },
+        "Pipeline": null
+      }
+    ],
+    "DeclaredSystemVariables": [],
+    "Graph": {
+      "Version": 2,
+      "Nodes": [
+        {
+          "Id": "start-node",
+          "ConnectorId": "start-1",
+          "X": 40,
+          "Y": 100,
+          "Actions": [
+            {
+              "Action": "start_flow",
+              "Enabled": true,
+              "OutputPath": "",
+              "OutputMode": "auto"
+            }
+          ]
+        },
+        {
+          "Id": "node-1",
+          "ConnectorId": "excel-1",
+          "X": 360,
+          "Y": 100,
+          "Actions": [
+            {
+              "Action": "fetch_to_json",
+              "Enabled": true,
+              "OutputPath": "",
+              "OutputMode": "auto"
+            }
+          ]
+        },
+        {
+          "Id": "report-node",
+          "ConnectorId": "pdf-1",
+          "X": 680,
+          "Y": 100,
+          "Actions": [
+            {
+              "Action": "create_pdf",
+              "Enabled": true,
+              "OutputPath": "orders-report.pdf",
+              "OutputMode": "auto"
+            }
+          ]
+        }
+      ],
+      "Connections": [
+        {
+          "SourceNodeId": "start-node",
+          "TargetNodeId": "node-1",
+          "Condition": "always",
+          "Field": "",
+          "Value": ""
+        },
+        {
+          "SourceNodeId": "node-1",
+          "TargetNodeId": "report-node",
+          "Condition": "always",
+          "Field": "",
+          "Value": ""
+        }
+      ]
+    }
+  },
+  "Requirements": "",
+  "RequiredSystemVariables": []
+}

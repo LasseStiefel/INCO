@@ -1,6 +1,6 @@
 # Connector support matrix
 
-Inco targets Windows x64. The installer includes .NET and checks for WebView2. Optional connectors may require additional software, accounts, or network access. The bundled example uses built-in components and runs without connector credentials.
+SimBridge targets Windows x64. The installer includes .NET and checks for WebView2. Optional connectors may require additional software, accounts, or network access.
 
 | Connector | What you need | Verification in the repository |
 | --- | --- | --- |

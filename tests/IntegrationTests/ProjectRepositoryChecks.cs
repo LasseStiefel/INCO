@@ -1,11 +1,13 @@
 using System.Text.Json;
-using IncoConnector;
-using IncoConnector.Application;
+using SimBridge;
+using SimBridge.Application;
 
 internal static class ProjectRepositoryChecks
 {
     internal static void Run(string scratch)
     {
+        CheckPersistedTrust(Path.Combine(scratch, "workflow-trust"));
+
         var firstWorkspace = Path.Combine(scratch, "first");
         var secondWorkspace = Path.Combine(scratch, "second");
         var first = new WorkflowRepository(firstWorkspace);
@@ -103,8 +105,8 @@ internal static class ProjectRepositoryChecks
 
         var recoveryWorkspace = Path.Combine(scratch, "startup-recovery");
         Directory.CreateDirectory(recoveryWorkspace);
-        var preferences = Path.Combine(recoveryWorkspace, ".inco-project-preferences.json");
-        var draft = Path.Combine(recoveryWorkspace, ".inco-draft.json");
+        var preferences = Path.Combine(recoveryWorkspace, ".simbridge-project-preferences.json");
+        var draft = Path.Combine(recoveryWorkspace, ".simbridge-draft.json");
         var rejectedContents = File.ReadAllText(rejected);
         File.WriteAllText(preferences, JsonSerializer.Serialize(new { lastProjectPath = rejected }));
         CheckRestoreError(rejected, error => error.InnerException is InvalidDataException &&
@@ -122,7 +124,7 @@ internal static class ProjectRepositoryChecks
         recovery.RecoverBlank();
         var freshRecovery = new WorkflowRepository(recoveryWorkspace);
         Check(freshRecovery.ProjectPath is null && freshRecovery.Get().Graph.Nodes.Count == 0 &&
-            Directory.GetFiles(recoveryWorkspace, ".inco-draft.recovered-*.json")
+            Directory.GetFiles(recoveryWorkspace, ".simbridge-draft.recovered-*.json")
                 .Any(path => File.ReadAllText(path) == unreadableDraft) &&
             File.ReadAllText(rejected) == rejectedContents,
             "Blank startup recovery survives restart and preserves the unreadable draft and original project");
@@ -143,21 +145,20 @@ internal static class ProjectRepositoryChecks
         var restoredFromAnotherLaunch = new WorkflowRepository(secondWorkspace, application);
         Check(restoredFromAnotherLaunch.ProjectPath == jsonWorkflowPath &&
             restoredFromAnotherLaunch.IsJsonWorkflow &&
-            restoredFromAnotherLaunch.RuntimePaths.DataRoot == secondWorkspace,
-            "An explicitly opened JSON workflow restores and resolves files from the workspace");
+            restoredFromAnotherLaunch.ProjectFolder == Path.GetDirectoryName(jsonWorkflowPath),
+            "An explicitly opened JSON workflow restores and resolves files from its own folder");
         var convertedPath = Path.Combine(scratch, "converted", "project.inco");
         jsonRepository.SaveProject(jsonRepository.Get(), convertedPath);
         var reopenedProject = new WorkflowRepository(secondWorkspace, application);
         Check(reopenedProject.ProjectPath == convertedPath && !reopenedProject.IsJsonWorkflow &&
-            reopenedProject.RuntimePaths.DataRoot == Path.GetDirectoryName(convertedPath) &&
+            reopenedProject.ProjectFolder == Path.GetDirectoryName(convertedPath) &&
             reopenedProject.Get().Graph.Connections.Single().TargetNodeId == "output" &&
             File.ReadAllText(jsonWorkflowPath) == jsonWorkflowContent,
             "Saving a JSON workflow as an Inco project uses the new folder and preserves the source");
 
         var defaultWorkspace = Path.Combine(scratch, "default-json-workspace");
-        var defaultWorkflowFolder = Path.Combine(defaultWorkspace, "dataFiles");
-        var defaultWorkflowPath = Path.Combine(defaultWorkflowFolder, "workflow_document.json");
-        Directory.CreateDirectory(defaultWorkflowFolder);
+        var defaultWorkflowPath = Path.Combine(defaultWorkspace, "workflow_document.json");
+        Directory.CreateDirectory(defaultWorkspace);
         File.WriteAllText(defaultWorkflowPath, jsonWorkflowContent);
         var defaultJsonProject = new WorkflowRepository(defaultWorkspace);
         Check(defaultJsonProject.ProjectPath is null && defaultJsonProject.Get().Graph.Nodes.Count == 0,
@@ -167,6 +168,45 @@ internal static class ProjectRepositoryChecks
         Check(new WorkflowRepository(firstWorkspace).ProjectPath is null &&
             new WorkflowRepository(firstWorkspace).Get().Graph.Nodes.Count == 0,
             "A new blank project stays blank after restarting");
+    }
+
+    private static void CheckPersistedTrust(string folder)
+    {
+        var application = Path.Combine(folder, "application");
+        var firstWorkspace = Path.Combine(folder, "first");
+        var secondWorkspace = Path.Combine(folder, "second");
+        var path = Path.Combine(folder, "project.inco");
+        var copyPath = Path.Combine(folder, "copy.inco");
+        var first = new WorkflowRepository(firstWorkspace, application);
+        first.SaveProject(first.Get(), path);
+        var second = new WorkflowRepository(secondWorkspace, application);
+        Check(second.TrustState == "trusted", "Another launch restores trust for a newly created workflow");
+
+        var original = File.ReadAllText(path);
+        File.Copy(path, copyPath);
+        second.Open(copyPath);
+        Check(second.TrustState == "pending", "A different path requires its own trust decision");
+        second.SetTrust(false);
+        Check(new WorkflowRepository(secondWorkspace, application).TrustState == "pending",
+            "Choosing Review does not grant trust on the next launch");
+        second.SetTrust(true);
+        Check(new WorkflowRepository(firstWorkspace, application).TrustState == "trusted",
+            "An explicit trust decision survives restarting with the same application data");
+
+        first.Open(path);
+        first.Save(first.Get());
+        first.SaveRequirements("pandas==2.2.3\n");
+        second.Open(path);
+        Check(second.TrustState == "trusted", "Saving a trusted project and its requirements keeps it trusted");
+        File.WriteAllText(path, original);
+        first.Open(path);
+        Check(first.TrustState == "pending", "An externally replaced workflow requires review even with the same project ID");
+        File.AppendAllText(path, "\n");
+        first.SetTrust(true);
+        second.Open(path);
+        Check(second.TrustState == "pending", "Trust applies to the opened contents even if the file changed before approval");
+        second.Open(copyPath);
+        Check(second.TrustState == "trusted", "Approving one workflow preserves the record for another workflow");
     }
 
     private static IncoProject ReadProject(string path) => IncoProject.Parse(File.ReadAllText(path));

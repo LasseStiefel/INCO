@@ -1,6 +1,8 @@
-# Contributing to Inco Connector
+# Contributing to SimBridge
 
 Contributions are welcome. If you improve the app, please consider sharing the change with this project so others can benefit. The GPLv3 license does not require you to submit changes upstream.
+
+Propose source changes in the [SimBridge repository](https://github.com/LasseStiefel/SimBridge). For a bug in an installer or published build, include its release tag so maintainers can match the report to the right source.
 
 ## Before you start
 

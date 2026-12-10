@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using IncoConnector;
+using SimBridge;
 
 internal static class PlantSimChecks
 {
@@ -8,7 +8,7 @@ internal static class PlantSimChecks
         var definition = ConnectorRegistry.GetDefinition("runpltsim");
         Check(definition.EditorKind == "plant_simulation" && definition.Actions.Single().DataBehavior == FlowDataBehavior.Transform,
             "Plant Simulation uses its editor and transforms workflow data");
-        var folder = Path.Combine(Path.GetTempPath(), "inco-plantsim-fake-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(Path.GetTempPath(), "simbridge-plantsim-fake-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(folder, "pyplantsim"));
         var model = Path.Combine(folder, "model.spp");
         File.WriteAllText(model, "fixture");

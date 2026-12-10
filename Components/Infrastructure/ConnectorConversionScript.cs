@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 internal static class ConnectorConversionScript
 {
@@ -59,7 +59,7 @@ internal static class ConnectorConversionScript
     private static async Task<JsonNode?> RunCSharpAsync(string script, JsonArray input, bool cells, CancellationToken token)
     {
         var target = $"net{Environment.Version.Major}.0";
-        var directory = Directory.CreateTempSubdirectory("inco-convert-");
+        var directory = Directory.CreateTempSubdirectory("simbridge-convert-");
         try
         {
             var project = Path.Combine(directory.FullName, "Conversion.csproj");

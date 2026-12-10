@@ -131,7 +131,7 @@ export function useProjectCommands({ running, setBusy, notify }: {
     } finally { setBusy(false); }
   }
 
-  async function switchProject(path?: string, example = false) {
+  async function switchProject(path?: string) {
     if (running) { notify('Stop the active workflow before changing projects.'); return false; }
     if (useWorkspace.getState().dirty) {
       const choice = await chooseProjectAction({
@@ -151,10 +151,11 @@ export function useProjectCommands({ running, setBusy, notify }: {
           ? 'Set up these system variables in Settings: ' + opened.missingSystemVariables.join(', ') + '.'
           : 'Project opened.');
       } else {
-        const blank = await api<Workflow>(example ? '/project/example' : '/project/new', 'POST');
+        const blank = await api<Workflow>('/project/new', 'POST');
         await load(blank, { path: null, isJsonWorkflow: false });
-        notify(example ? 'Example loaded. Select Start flow on the Start node, then open Data to inspect the output.' : 'New project. Save to choose its file.');
+        notify('New project. Save to choose its file.');
       }
+      useWorkspace.setState({ clipboard: null });
       await client.invalidateQueries({ queryKey: ['project-trust'] });
       await client.cancelQueries({ queryKey: ['run'] });
       client.setQueryData(['run'], null);

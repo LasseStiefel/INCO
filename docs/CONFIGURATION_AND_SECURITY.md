@@ -4,9 +4,9 @@
 
 ## Project and application configuration
 
-New projects resolve relative connector paths from the .inco file's folder. Older projects retain their workspace path rules until you choose to switch. See [Workspaces and Data](WORKSPACES_AND_DATA.md).
+Relative connector paths resolve from the folder containing the project or workflow file. Unsaved workflows use the workspace folder. See [Workspaces and Data](WORKSPACES_AND_DATA.md).
 
-**Settings** stores named system variables in an application-local `.env` file under `%LOCALAPPDATA%\IncoConnector`. Python processes and the API and SQL connectors use these values for scripts and request credentials. The file is ignored by `.gitignore`; keep it private and do not commit it. The code writes quoted values and supports simple `NAME=value` lines; it is not a general shell script.
+**Settings** stores named system variables in an application-local `.env` file under `%LOCALAPPDATA%\SimBridge`. Python processes and the API and SQL connectors use these values for scripts and request credentials. The file is ignored by `.gitignore`; keep it private and do not commit it. The code writes quoted values and supports simple `NAME=value` lines; it is not a general shell script.
 
 SQL profiles can reference a password variable for PostgreSQL or SQL Server. Entering a new password stores it in the application-local `.env` and puts the variable name in the workflow. SQL Server also supports Windows authentication. SQLite opens databases read-only.
 
@@ -22,7 +22,9 @@ Treat the printed browser-mode session URL as a local access credential: use it 
 
 ## Workflow trust
 
-Opening or restoring a saved project starts with a trust decision for that opening. **Review workflow** allows inspection and editing while the local backend blocks runs, schedules, live samples, executable previews, WSDL downloads, and Python runtime actions. To enable them, select **Trust workflow** at the top of Settings. The decision stays in the running app and is never embedded in the project file. Python requirements stay in the project file. A trusted user can install them explicitly in the project environment.
+SimBridge remembers trusted workflows in the `trusted-workflows` folder in its local application data directory. App instances using the same application data share these records. Trust is tied to the workflow's absolute path and a SHA-256 fingerprint of its contents. Saving the active project from a trusted session updates the record. If you move a workflow, open a separate copy, or edit the file outside SimBridge, approve it again when you open it. Trust records stay on this computer when you share a project file.
+
+**Review workflow** allows inspection and editing while the local backend blocks runs, schedules, live samples, executable previews, WSDL downloads, and Python runtime actions. To enable them, select **Trust workflow** at the top of Settings. Python requirements stay in the project file. A trusted user can install them explicitly in the project environment.
 
 ## Connector boundaries
 

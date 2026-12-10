@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('Start nodes launch separate flows and persist recurring triggers', async ({ page, request }) => {
-  const headers = { 'X-Inco-Session': 'integration-test-session' };
+  const headers = { 'X-SimBridge-Session': 'integration-test-session' };
   const getWorkflow = async () => (await request.get('/api/workflow', { headers })).json();
   const original = await getWorkflow();
   const document = structuredClone(original);

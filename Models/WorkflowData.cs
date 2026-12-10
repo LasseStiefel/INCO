@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace IncoConnector;
+namespace SimBridge;
 
 /// <summary>Run-local data packages keyed by source. Copies isolate parallel branches.</summary>
 public sealed class WorkflowData
