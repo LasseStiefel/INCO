@@ -568,6 +568,9 @@ try
     Check(shared.Requirements == updatedRequirements && shared.ProjectId is not null,
         "A new project embeds its requirements and a stable ID and uses its own folder");
 
+    var receivedProject = Path.Combine(Path.GetDirectoryName(portableProject)!, "received.inco");
+    File.Copy(portableProject, receivedProject);
+    portableProject = receivedProject;
     (await client.PostAsJsonAsync("api/project/open", new { path = portableProject })).EnsureSuccessStatusCode();
     var opened = await client.GetFromJsonAsync<WorkflowDocument>("api/workflow");
     Check((await client.PostAsJsonAsync("api/runs", new { revision = opened!.Revision })).StatusCode == HttpStatusCode.Forbidden,

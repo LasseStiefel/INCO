@@ -15,9 +15,11 @@ Browser mode is available with `.\Start.ps1 -Browser`. Open the session URL prin
 3. Select the source and configure its fields in the inspector. Several instances of one component type can have different settings.
 4. Add transformation, validation, or output nodes as needed. Configure each node's enabled action.
 5. Select **Save** and choose a location for the `.inco` project. Resolve any graph or configuration issues reported when saving or running.
-6. Select the play button on the **Start** node. Follow node status and messages in **Run output**. For a reopened project, choose **Trust workflow** if you have reviewed its contents and want to enable execution. See [Workflow trust](CONFIGURATION_AND_SECURITY.md#workflow-trust).
+6. Select the play button on the **Start** node. Follow node status and messages in **Run output**. If prompted, review the project and choose **Trust workflow** to enable execution and remember your approval. See [Workflow trust](CONFIGURATION_AND_SECURITY.md#workflow-trust).
 
 Connections specify execution dependencies and carry records in memory. A branch receives an isolated copy. Components receive data from directly connected nodes. A join keeps arriving inputs separate; use **Data Fiddler** to select, merge, or reshape branch records before connecting a single-input component. See [Component Catalog](CONNECTORS.md) for node behavior.
+
+Hold **Shift** and click nodes to add them to or remove them from the selection. Press **Delete** or use **Delete nodes** in the toolbar to remove the selection. Use **Ctrl+C** and **Ctrl+V** to copy and paste nodes within the open workflow. Pasting keeps the node settings and connections between copied nodes. A group deletion or paste can be undone in one step.
 
 ## Run the Excel-to-PDF example
 

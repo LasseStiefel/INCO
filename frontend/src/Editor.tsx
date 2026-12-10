@@ -252,7 +252,7 @@ function Canvas({
   runOutputToggle,
 }: EditorProps) {
   const workspace = useQuery({ queryKey: ['workspace'], queryFn: () => api<{ path: string }>('/workspace') });
-  const { document, selected, select, edit, add, checkpoint } = useWorkspace();
+  const { document, selected, selectedIds, select, selectMany, edit, add, checkpoint } = useWorkspace();
   const [search, setSearch] = useState('');
   const [palette, setPalette] = useState(() => !window.matchMedia('(max-width: 600px)').matches);
   const paletteToggle = useRef<HTMLButtonElement>(null);
@@ -486,7 +486,7 @@ function Canvas({
         type: 'component',
         position: { x: model.x, y: model.y },
         measured: measurements[model.id],
-        selected: selected === model.id,
+        selected: selectedIds.includes(model.id),
         data: {
           component, definition, model, running, onRun: () => onRun(model.id),
           onStop,
@@ -685,12 +685,13 @@ function Canvas({
               strokeDasharray: status === 'skipped' || status === 'blocked' ? '5 5' : undefined },
           }); })}
           nodeTypes={nodeTypes}
-          onNodeClick={(_, node) => {
-            select(node.id);
+          onNodeClick={(event, node) => {
+            if (!event.shiftKey) select(node.id);
             setSelectedEdge(null);
             setSettingsNodeId(null);
           }}
-          onNodeDoubleClick={(_, node) => {
+          onNodeDoubleClick={(event, node) => {
+            if (event.shiftKey) return;
             select(node.id);
             setSelectedEdge(null);
             setSettingsNodeId(node.id);
@@ -705,6 +706,16 @@ function Canvas({
           }}
           onNodeDragStart={() => checkpoint()}
           onNodesChange={(changes) => {
+            const selections = changes.filter(change => change.type === 'select');
+            if (selections.length) {
+              const next = new Set(useWorkspace.getState().selectedIds);
+              for (const change of selections) {
+                if (change.selected) next.add(change.id);
+                else next.delete(change.id);
+              }
+              selectMany(next);
+              setSelectedEdge(null);
+            }
             const dimensions = changes.filter((c) => c.type === 'dimensions' && c.dimensions);
             if (dimensions.length)
               setMeasurements((previous) => {

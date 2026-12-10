@@ -1,31 +1,96 @@
 import { create } from 'zustand';
-import type { Definition, Workflow } from './types';
+import type { Component, Definition, GraphNode, JsonFiddlerSettings, Workflow } from './types';
+
+type NodeClipboard = {
+  entries: { node: GraphNode; component: Component }[];
+  connections: Workflow['graph']['connections'];
+  offset: number;
+};
 
 interface State {
   document: Workflow | null;
   selected: string | null;
+  selectedIds: string[];
+  clipboard: NodeClipboard | null;
   dirty: boolean;
   past: Workflow[];
   future: Workflow[];
   load: (document: Workflow) => void;
   select: (id: string | null) => void;
+  selectMany: (ids: Iterable<string>) => void;
   edit: (change: (draft: Workflow) => void, checkpoint?: boolean) => void;
   checkpoint: () => void;
   undo: () => void;
   redo: () => void;
   add: (definition: Definition, position?: { x: number; y: number }) => void;
   duplicate: () => void;
+  copyNodes: () => void;
+  pasteNodes: () => void;
   remove: () => void;
 }
 const copy = <T>(value: T): T => structuredClone(value);
+const selection = (selectedIds: string[]) => ({
+  selectedIds,
+  selected: selectedIds.length === 1 ? selectedIds[0] : null,
+});
+const keepSelection = (document: Workflow, selectedIds: string[]) =>
+  selection(selectedIds.filter(id => document.graph.nodes.some(node => node.id === id)));
+
+function captureNodes(document: Workflow | null, ids: string[]): NodeClipboard | null {
+  if (!document || !ids.length) return null;
+  const selectedIds = new Set(ids);
+  const entries = document.graph.nodes.flatMap(node => {
+    if (!selectedIds.has(node.id)) return [];
+    const component = document.components.find(item => item.id === node.connectorId);
+    return component ? [{ node, component }] : [];
+  });
+  if (!entries.length) return null;
+  const capturedIds = new Set(entries.map(({ node }) => node.id));
+  const connections = document.graph.connections.filter(edge =>
+    capturedIds.has(edge.sourceNodeId) && capturedIds.has(edge.targetNodeId));
+  return copy({ entries, connections, offset: 1 });
+}
+
+function insertNodes(state: State, clipboard: NodeClipboard) {
+  const { entries, connections, offset } = copy(clipboard);
+  const nodeIds = new Map(entries.map(({ node }) => [node.id, crypto.randomUUID()]));
+  state.edit(draft => {
+    for (const { node, component } of entries) {
+      const id = crypto.randomUUID();
+      if (component.type === 'json_fiddler') {
+        const settings = component.settings as Partial<JsonFiddlerSettings>;
+        if (Array.isArray(settings.input_paths)) settings.input_paths = settings.input_paths.map(path => {
+          const replacement = /^node:/i.test(path) && nodeIds.get(path.slice(5));
+          return replacement ? `node:${replacement}` : path;
+        });
+        if (Array.isArray(settings.append_columns)) {
+          for (const mapping of settings.append_columns)
+            mapping.source_id = nodeIds.get(mapping.source_id) ?? mapping.source_id;
+        }
+      }
+      draft.components.push({ ...component, id, name: component.name + ' copy' });
+      draft.graph.nodes.push({
+        ...node, id: nodeIds.get(node.id)!, connectorId: id,
+        x: node.x + 60 * offset, y: node.y + 80 * offset,
+      });
+    }
+    draft.graph.connections.push(...connections.map(edge => ({
+      ...edge, sourceNodeId: nodeIds.get(edge.sourceNodeId)!, targetNodeId: nodeIds.get(edge.targetNodeId)!,
+    })));
+  });
+  state.selectMany(nodeIds.values());
+}
+
 export const useWorkspace = create<State>((set, get) => ({
   document: null,
-  selected: null,
+  ...selection([]),
+  clipboard: null,
   dirty: false,
   past: [],
   future: [],
-  load: (document) => set({ document, dirty: false, past: [], future: [] }),
-  select: (selected) => set({ selected }),
+  load: (document) => set(state => ({ document, dirty: false, past: [], future: [], ...keepSelection(document, state.selectedIds) })),
+  select: (id) => set(selection(id === null ? [] : [id])),
+  selectMany: (ids) => set(selection([...ids])),
   checkpoint: () => {
     const { document, past } = get();
     if (document) set({ past: [...past.slice(-99), copy(document)], future: [] });
@@ -45,6 +110,7 @@ export const useWorkspace = create<State>((set, get) => ({
     previous.revision = document.revision;
     set({
       document: previous,
+      ...keepSelection(previous, get().selectedIds),
       past: past.slice(0, -1),
       future: [document, ...future],
       dirty: true,
@@ -55,7 +121,7 @@ export const useWorkspace = create<State>((set, get) => ({
     if (!future.length || !document) return;
     const next = copy(future[0]);
     next.revision = document.revision;
-    set({ document: next, past: [...past, document], future: future.slice(1), dirty: true });
+    set({ document: next, ...keepSelection(next, get().selectedIds), past: [...past, document], future: future.slice(1), dirty: true });
   },
   add: (definition, position) => {
     const id = crypto.randomUUID(),
@@ -86,39 +152,34 @@ export const useWorkspace = create<State>((set, get) => ({
     get().select(id);
   },
   duplicate: () => {
-    const { document, selected } = get();
-    const source = document?.graph.nodes.find((n) => n.id === selected);
-    if (!source || !document) return;
-    const component = document.components.find((c) => c.id === source.connectorId)!;
-    const id = crypto.randomUUID(),
-      connectorId = crypto.randomUUID();
-    get().edit((draft) => {
-      draft.components.push({
-        ...copy(component),
-        id: connectorId,
-        name: component.name + ' copy',
-      });
-      draft.graph.nodes.push({
-        ...copy(source),
-        id,
-        connectorId,
-        x: source.x + 60,
-        y: source.y + 80,
-      });
-    });
-    get().select(id);
+    const state = get();
+    const clipboard = captureNodes(state.document, state.selectedIds);
+    if (clipboard) insertNodes(state, clipboard);
+  },
+  copyNodes: () => {
+    const { document, selectedIds } = get();
+    const clipboard = captureNodes(document, selectedIds);
+    if (clipboard) set({ clipboard });
+  },
+  pasteNodes: () => {
+    const state = get();
+    if (!state.clipboard || !state.document) return;
+    insertNodes(state, state.clipboard);
+    set({ clipboard: { ...state.clipboard, offset: state.clipboard.offset + 1 } });
   },
   remove: () => {
-    const { selected } = get();
+    const { selectedIds } = get();
+    if (!selectedIds.length) return;
+    const ids = new Set(selectedIds);
     get().edit((draft) => {
-      const node = draft.graph.nodes.find((n) => n.id === selected);
-      draft.graph.nodes = draft.graph.nodes.filter((n) => n.id !== selected);
-      draft.components = draft.components.filter((c) => c.id !== node?.connectorId);
+      const removedComponents = new Set(draft.graph.nodes.filter(node => ids.has(node.id)).map(node => node.connectorId));
+      draft.graph.nodes = draft.graph.nodes.filter(node => !ids.has(node.id));
+      draft.components = draft.components.filter(component => !removedComponents.has(component.id));
       draft.graph.connections = draft.graph.connections.filter(
-        (e) => e.sourceNodeId !== selected && e.targetNodeId !== selected,
+        edge => !ids.has(edge.sourceNodeId) && !ids.has(edge.targetNodeId),
       );
     });
-    set({ selected: null });
+    set(selection([]));
   },
 }));
 
