@@ -23,6 +23,11 @@ The first Windows installer is **unsigned**. Windows may show a SmartScreen warn
 - Run Python, TypeScript, external programs, and Plant Simulation models.
 - Pass records between nodes in memory, then explicitly save a JSON table or create a PDF.
 
+This example workflow imports order data from an enterprise information system web service, filters the data, runs a plant simulation optimization model and if the optimization result differs from the previous result, creates a PDF report.
+<p align="center">
+<img src="docs/assets/SimBridgePilotWorkflow" alt="SimBridge" width="800">
+</p>
+
 Optional integrations have their own runtime and credential requirements. See the [component catalog](docs/CONNECTORS.md) and [support matrix](docs/SUPPORT_MATRIX.md).
 
 ## Build from source
