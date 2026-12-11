@@ -25,7 +25,7 @@ The first Windows installer is **unsigned**. Windows may show a SmartScreen warn
 
 This example workflow imports order data from an enterprise information system web service, filters the data, runs a plant simulation optimization model and if the optimization result differs from the previous result, creates a PDF report.
 <p align="center">
-<img src="docs/assets/SimBridgePilotWorkflow.png" alt="SimBridge" width="800">
+<img src="docs/assets/SimBridgePilotWorkflow.png" alt="SimBridge">
 </p>
 
 Optional integrations have their own runtime and credential requirements. See the [component catalog](docs/CONNECTORS.md) and [support matrix](docs/SUPPORT_MATRIX.md).
